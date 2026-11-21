@@ -26,7 +26,7 @@ export default function MembershipButton({
   priceNote = "Charter membership",
   buttonText = "Get Membership",
   className = "",
-  session = null,
+  session,
 }) {
   const [mounted, setMounted] = useState(false);
 

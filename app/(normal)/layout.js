@@ -13,6 +13,7 @@ export const metadata = {
 
 export default async function Layout({ children }) {
   const session =  await auth()
+  console.log(session)
   return (
 
 <>

@@ -8,6 +8,7 @@ export default async function DashboardLayout({ children }) {
   if (!session?.user) {
     redirect("/auth?mode=login");
   }
+  console.log(session)
 
   return (
     <UserDashboardLayout session={session}>

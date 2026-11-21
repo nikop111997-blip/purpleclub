@@ -14,6 +14,7 @@ export async function POST(request) {
   try {
     // 1. Authenticate user using NextAuth v5
     const session = await auth();
+    console.log(session)
 
     if (
       !session?.user?.memberId ||
