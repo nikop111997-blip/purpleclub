@@ -17,8 +17,7 @@ export async function POST(request) {
     console.log(session)
 
     if (
-      !session?.user?.memberId ||
-      session.user.role !== "USER"
+      !session?.user?.memberId
     ) {
       return NextResponse.json(
         {
