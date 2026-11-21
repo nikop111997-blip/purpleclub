@@ -194,7 +194,7 @@ export default function RegistrationsClient({ registrations }) {
       {visibleRegistrations.length === 0 ? (
         <EmptyState type={activeTab} />
       ) : (
-        <div className="grid gap-6 md:grid-cols-5 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {visibleRegistrations.map((registration) => (
             <RegistrationCard
               key={registration.id}
@@ -237,105 +237,96 @@ function RegistrationCard({ registration, onView }) {
     : null;
 
   return (
-    <article className="group relative aspect-[5/5] w-full max-w-sm overflow-hidden rounded-[2rem] bg-black font-sans shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
-      {/* Image */}
-      <img
-        src={event?.image || FALLBACK_IMAGE}
-        alt={event?.name || ""}
-        className="absolute inset-0 h-3/4 w-full scale-105 object-cover blur-[3px] transition duration-500 group-hover:scale-110 group-hover:blur-0"
-      />
+    <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.6rem] bg-[#120d1a] font-sans shadow-lg shadow-purple-950/10 transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:rounded-[2rem]">
+      {/* Image and overlay */}
+      <div className="relative h-[190px] shrink-0 overflow-hidden sm:h-[220px]">
+        <img
+          src={event?.image || FALLBACK_IMAGE}
+          alt={event?.name || "Purple Experience"}
+          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#120d1a] via-black/10 to-transparent" />
 
-      {/* Colour wash */}
-      <div className="absolute inset-0 h-3/4 bg-gradient-to-br from-[#6a3f9e]/30 via-transparent to-pink-300/20 mix-blend-soft-light" />
+        {/* Date */}
+        {d && !Number.isNaN(d.getTime()) && (
+          <div className={`absolute left-3 top-3 w-14 overflow-hidden rounded-xl text-center sm:left-4 sm:top-4 ${GLASS}`}>
+            <div className="bg-[#B9D63B] py-1 text-[10px] font-bold tracking-wider text-[#1E2A00]">
+              {month}
+            </div>
+            <div className="pt-1 text-xl font-bold leading-none text-white">{day}</div>
+            <div className="pb-1.5 text-[10px] font-medium text-white/70">{weekday}</div>
+          </div>
+        )}
 
-      {/* Fade to black */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent from-30% via-black/70 via-60% to-black to-85%" />
+        {/* Status */}
+        <span className={`absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[10px] font-semibold shadow-lg backdrop-blur-xl sm:right-4 sm:top-4 sm:text-[11px] ${status.className}`}>
+          <StatusIcon size={12} />
+          {status.label}
+        </span>
 
-      {/* Date badge (glass) */}
-      {d && (
-        <div
-          className={`absolute left-4 top-4 w-14 overflow-hidden rounded-2xl text-center ${GLASS}`}
-        >
-          <div className="bg-[#B9D63B] py-1 text-[10px] font-bold tracking-wider text-[#1E2A00]">
-            {month}
-          </div>
-          <div className="pt-1 text-lg font-bold leading-none text-white">
-            {day}
-          </div>
-          <div className="pb-1.5 text-[10px] font-medium text-white/70">
-            {weekday}
-          </div>
+        {/* Event title */}
+        <div className="absolute inset-x-0 bottom-0 px-4 pb-4 sm:px-5">
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#B9D63B]">
+            Purple Experience
+          </p>
+          <h2 className="line-clamp-2 text-xl font-bold leading-tight text-white sm:text-2xl">
+            {event?.name || "Purple Experience"}
+          </h2>
         </div>
-      )}
+      </div>
 
-      {/* Status pill (glass) */}
-      <span
-        className={`absolute right-4 top-4 inline-flex items-center gap-1.5 overflow-hidden rounded-full border px-3 py-1.5 text-[11px] font-semibold shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),0_6px_18px_rgba(0,0,0,0.25)] backdrop-blur-xl ${status.className}`}
-      >
-        <span className="pointer-events-none absolute inset-x-2 top-px h-1/2 rounded-t-full bg-gradient-to-b from-white/30 to-transparent opacity-60" />
-        <StatusIcon size={13} className="relative" />
-        <span className="relative">{status.label}</span>
-      </span>
-
-      {/* Bottom content */}
-      <div className="absolute inset-x-0 bottom-0 p-5">
-        <h2 className="line-clamp-2 text-xl font-semibold leading-[1.05] text-white">
-          {event?.name || "Purple Experience"}
-        </h2>
-
-        {/* Details */}
-        <div className=" flex justify-between">
-<div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-white/70">
+      {/* Event details */}
+      <div className="flex flex-1 flex-col px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
+        <div className="space-y-3">
           {time && (
-            <span className="flex items-center gap-1.5">
-              <Clock3 size={14} className="text-white/50" />
-              {time}
-            </span>
+            <div className="flex min-w-0 items-center gap-2.5 text-xs text-white/75">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/[0.07]">
+                <Clock3 size={15} className="text-[#B9D63B]" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] text-white/40">Event time</p>
+                <p className="truncate font-medium text-white">{time}</p>
+              </div>
+            </div>
           )}
 
           {event?.location && (
-            <span className="flex items-center gap-1.5">
-              <MapPin size={14} className="text-white/50" />
-              <span className="line-clamp-1">{event.location}</span>
-            </span>
+            <div className="flex min-w-0 items-center gap-2.5 text-xs text-white/75">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/[0.07]">
+                <MapPin size={15} className="text-[#B9D63B]" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] text-white/40">Location</p>
+                <p className="line-clamp-2 break-words font-medium text-white">{event.location}</p>
+              </div>
+            </div>
           )}
         </div>
+
+        {/* Pass and guest details */}
         {(registration.passUsage || hasGuest) && (
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-white/10 pt-3">
             {registration.passUsage === "SELF" && (
               <Badge icon={Ticket} text="Free pass: myself" />
             )}
-
             {registration.passUsage === "GUEST" && (
               <Badge icon={UserPlus} text="Free pass: guest" />
             )}
-
             {hasGuest && (
-              <Badge
-                icon={UserRound}
-                text={`Guest: ${registration.guest.name}`}
-              />
+              <Badge icon={UserRound} text={`Guest: ${registration.guest.name}`} />
             )}
           </div>
         )}
 
-        </div>
-        
-
-        {/* Pass / guest badges */}
-        
-        {/* View QR */}
+        {/* View ticket */}
         <button
           type="button"
           onClick={onView}
-          className={`${LIME_BTN} mt-5 w-full py-3.5`}
+          className={`${LIME_BTN} mt-5 w-full px-4 py-3.5`}
         >
           <span className="pointer-events-none absolute inset-x-4 top-px h-1/2 rounded-t-full bg-gradient-to-b from-white/60 to-transparent opacity-70" />
-          <span className="relative">View QR</span>
-          <QrCode
-            size={16}
-            className="relative transition-transform duration-300 group-hover/btn:scale-110"
-          />
+          <span className="relative">View QR Ticket</span>
+          <QrCode size={17} className="relative" />
         </button>
       </div>
     </article>

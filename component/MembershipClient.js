@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import MembershipButton from "@/component/MembershipButton";
 import {
   Activity,
   ArrowUpRight,
@@ -21,6 +22,7 @@ import {
   Sparkles,
   Users,
   X,
+  Zap,
 } from "lucide-react";
 
 /* =========================================================
@@ -47,6 +49,53 @@ const ICON_TILE =
 ========================================================= */
 
 const DAY = 86400000;
+
+const PLANS = [
+  {
+    id: "charter-membership",
+    number: "01",
+    title: "Charter Membership",
+    subtitle: "Be part of the beginning.",
+    price: "₹14,999",
+    priceNote: "Charter membership",
+    label: "FOUNDING CREW",
+    character: Crown,
+    characterLabel: "The Original",
+    frontText: "BE PART OF\nTHE BEGINNING.",
+    image: "/main.png",
+    benefits: [
+      "Everything included in regular Membership",
+      "Motivation and accountability to keep showing up",
+      "Access to 4 exclusive Charter Member meetings",
+      "Special recognition across Purple Clubs anywhere in India",
+    ],
+    footer: "Make your Purple journey count.",
+    href: "/membership",
+  },
+  {
+    id: "charter-coach",
+    number: "02",
+    title: "Charter Coach",
+    subtitle: "Lead the movement.",
+    price: "₹14,999",
+    priceNote: "Only For Kayapalat Active Coaches",
+    label: "COACH SQUAD",
+    character: Zap,
+    characterLabel: "The Game Changer",
+    frontText: "LEAD THE\nMOVEMENT.",
+    image: "/floding.png",
+    benefits: [
+      "Everything included in regular Membership",
+      "Motivation and accountability to keep showing up",
+      "Access to 4 exclusive Charter Member meetings",
+      "Special recognition across Purple Clubs anywhere in India",
+      "Exclusive eligibility for Kayapalat Active Coaches",
+    ],
+    footer: "Move people. Build community.",
+    href: "/membership",
+  },
+
+];
 
 function formatDate(date) {
   if (!date) return "—";
@@ -280,7 +329,7 @@ function MemberId({ id }) {
   );
 }
 
-function PassCard({ membership, status, isCharter, onCharter, onJumpHistory }) {
+function PassCard({ membership, status, isCharter, onCharter, onRenew, onJumpHistory }) {
   const active = status === "ACTIVE";
   const end = membership.endDate ? new Date(membership.endDate).getTime() : null;
   const daysLeft = end ? Math.max(Math.ceil((end - Date.now()) / DAY), 0) : null;
@@ -333,7 +382,7 @@ function PassCard({ membership, status, isCharter, onCharter, onJumpHistory }) {
             </button>
           )
         ) : (
-          <button type="button" className={BTN_DARK} onClick={() => window.location.assign("/membership/plans")}>
+          <button type="button" className={BTN_DARK} onClick={onRenew}>
             <ShoppingCart size={14} /> Renew membership
           </button>
         )}
@@ -344,7 +393,7 @@ function PassCard({ membership, status, isCharter, onCharter, onJumpHistory }) {
 
         <button
           type="button"
-          onClick={active ? onCharter : () => window.location.assign("/membership/plans")}
+          onClick={active ? onCharter : onRenew}
           aria-label={active ? "Explore Charter" : "Renew membership"}
           className="ml-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#C4E04A] text-[#1E2A00] transition hover:bg-[#B9D63B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E2A00]"
         >
@@ -905,10 +954,124 @@ function CharterClubModal({ onClose }) {
 }
 
 /* =========================================================
+   MEMBERSHIP PLAN SELECTOR
+========================================================= */
+
+function MembershipPlanModal({ session, onClose }) {
+  const [selectedPlanId, setSelectedPlanId] = useState(PLANS[0]?.id || "charter-membership");
+  const selectedPlan = PLANS.find((plan) => plan.id === selectedPlanId) || PLANS[0];
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto bg-[#24112f]/65 p-4 backdrop-blur-sm"
+      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="membership-choice-title"
+        className="my-auto w-full max-w-lg overflow-hidden rounded-[1.75rem] border border-white/70 bg-white shadow-2xl"
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-[#f0e8f5] p-5 sm:p-6">
+          <div>
+            <p className="text-[10px] font-bold tracking-[0.18em] text-[#6a3f9e]">PURPLE CLUB</p>
+            <h2 id="membership-choice-title" className="mt-1 text-xl font-extrabold text-[#24112f]">
+              Choose your membership
+            </h2>
+            <p className="mt-1 text-sm text-[#75677d]">Select the membership you want to purchase or renew.</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close membership selection"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f6f0fb] text-[#4B176B] hover:bg-[#eee3f7]"
+          >
+            <X size={17} />
+          </button>
+        </div>
+
+        <div className="space-y-3 p-5 sm:p-6">
+          {PLANS.map((plan) => {
+            const Character = plan.character;
+            const selected = selectedPlanId === plan.id;
+            return (
+              <button
+                key={plan.id}
+                type="button"
+                onClick={() => setSelectedPlanId(plan.id)}
+                aria-pressed={selected}
+                className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition ${
+                  selected
+                    ? "border-[#6a3f9e] bg-[#f7f1fc] ring-2 ring-[#6a3f9e]/15"
+                    : "border-[#ece3f4] bg-white hover:border-[#cbb5df] hover:bg-[#fcfaff]"
+                }`}
+              >
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${selected ? "bg-[#6a3f9e] text-white" : "bg-[#f3ecf9] text-[#6a3f9e]"}`}>
+                  <Character size={21} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-[#24112f]">{plan.title}</span>
+                  <span className="mt-0.5 block text-xs text-[#75677d]">{plan.subtitle}</span>
+                  <span className="mt-1 block text-sm font-extrabold text-[#4B176B]">{plan.price}</span>
+                  <span className="block text-[10px] text-[#8b8190]">{plan.priceNote}</span>
+                </span>
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${selected ? "border-[#6a3f9e] bg-[#6a3f9e]" : "border-[#cbbbd8] bg-white"}`}>
+                  {selected && <Check size={12} className="text-white" strokeWidth={3} />}
+                </span>
+              </button>
+            );
+          })}
+
+          {selectedPlan && (
+            <div className="rounded-xl bg-[#faf6fd] px-3.5 py-3">
+              <p className="text-xs font-bold text-[#3a1054]">{selectedPlan.title} includes</p>
+              <ul className="mt-2 space-y-1.5">
+                {selectedPlan.benefits.map((benefit) => (
+                  <li key={benefit} className="flex items-start gap-2 text-[11px] leading-4 text-[#65566f]">
+                    <Check size={13} className="mt-0.5 shrink-0 text-[#6a3f9e]" />
+                    <span>{benefit}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {selectedPlan && (
+            <div className="pt-1">
+              <MembershipButton
+                session={session}
+                planId={selectedPlan.id}
+                planName={selectedPlan.title}
+                price={Number(String(selectedPlan.price).replace(/[^0-9]/g, ""))}
+                priceLabel={selectedPlan.price}
+                priceNote={selectedPlan.priceNote}
+                buttonText="Continue with this membership"
+                className="w-full"
+              />
+            </div>
+          )}
+          <p className="text-center text-[10px] leading-4 text-[#8b8190]">
+            Charter Coach is available only to eligible Kayapalat Active Coaches. Eligibility is verified during checkout.
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* =========================================================
    MAIN
 ========================================================= */
 
-export default function MembershipClient() {
+export default function MembershipClient({ session }) {
   const [membership, setMembership] = useState(null);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -916,6 +1079,7 @@ export default function MembershipClient() {
   const [receiptError, setReceiptError] = useState("");
   const [saving, setSaving] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
+  const [showPlanSelector, setShowPlanSelector] = useState(false);
 
   async function loadMembership(showLoader = true) {
     try {
@@ -1030,6 +1194,7 @@ export default function MembershipClient() {
             status={status}
             isCharter={isCharter}
             onCharter={() => setShowUpgrade(true)}
+            onRenew={() => setShowPlanSelector(true)}
             onJumpHistory={jumpToHistory}
           />
           <BenefitsCard benefits={benefits} onSubmit={submitReceipts} saving={saving} error={receiptError} />
@@ -1044,19 +1209,32 @@ export default function MembershipClient() {
         </>
       )}
       {!membership && (
-        <section className={`${CARD} flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between`}>
-          <div>
-            <h2 className="text-lg font-bold text-[#24112f]">Start your Purple journey</h2>
-            <p className="mt-1 text-sm text-[#75677d]">Buy a membership to unlock your Purple Club benefits.</p>
-            <p className="mt-2 text-sm font-bold text-[#6a3f9e]">{money(purchaseAmount)}</p>
+        <section className={`${CARD} flex flex-col items-center gap-5 p-6 text-center sm:p-10`}>
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#f3ecf9] text-[#6a3f9e]">
+            <Crown size={30} />
           </div>
-          <button type="button" onClick={() => window.location.assign("/membership/plans")} className={BTN_DARK}>
-            <ShoppingCart size={14} /> Buy membership
+          <div className="max-w-md">
+            <h2 className="text-2xl font-extrabold tracking-tight text-[#24112f]">Choose your Purple journey</h2>
+            <p className="mt-2 text-sm leading-6 text-[#75677d]">
+              Get started with Purple Club. Choose between Charter Membership and Charter Coach to continue.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowPlanSelector(true)}
+            className={`${BTN_LIME} h-11 px-7 text-sm`}
+          >
+            <ShoppingCart size={16} /> Get Membership
           </button>
         </section>
       )}
 
-      
+      {showPlanSelector && (
+        <MembershipPlanModal
+          session={session}
+          onClose={() => setShowPlanSelector(false)}
+        />
+      )}
 
       {!membership && <HistoryCard history={history} />}
 

@@ -18,7 +18,6 @@ import {
   Check,
   X,
   Filter,
-  Crown,
   Link2,
 } from "lucide-react";
 
@@ -76,14 +75,21 @@ function formatDate(value) {
 }
 
 export default function EventsClient({
-  events = [],
+  events: initialEvents = [],
   hasActiveMembership = false,
   membershipPlan = "",
   membershipEndDate = null,
   membershipPurchaseUrl = MEMBERSHIP_URL,
 }) {
+  // Events and cities are loaded from their APIs.
+  const [events, setEvents] = useState(initialEvents);
+  const [cities, setCities] = useState([]);
+  const [cityFilter, setCityFilter] = useState("");
   const [clubFilter, setClubFilter] = useState("all");
-  const [cityFilter, setCityFilter] = useState("all");
+  const [citiesLoading, setCitiesLoading] = useState(true);
+  const [eventsLoading, setEventsLoading] = useState(false);
+  const [apiError, setApiError] = useState("");
+
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
@@ -102,6 +108,85 @@ export default function EventsClient({
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Load available cities from clubs.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchCities() {
+      try {
+        setCitiesLoading(true);
+        setApiError("");
+
+        const response = await fetch("/api/events/cities", {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Unable to fetch cities.");
+        }
+
+        setCities(data.cities || []);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          setApiError(error.message || "Unable to fetch cities.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setCitiesLoading(false);
+      }
+    }
+
+    fetchCities();
+    return () => controller.abort();
+  }, []);
+
+  // Fetch events whenever the member selects a city.
+  useEffect(() => {
+    if (!cityFilter) {
+      setEvents([]);
+      setClubFilter("all");
+      setEventsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function fetchEvents() {
+      try {
+        setEventsLoading(true);
+        setApiError("");
+        setEvents([]);
+        setClubFilter("all");
+
+        const response = await fetch(
+          `/api/events?city=${encodeURIComponent(cityFilter)}`,
+          {
+            credentials: "include",
+            signal: controller.signal,
+          }
+        );
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Unable to fetch events.");
+        }
+
+        setEvents(data.events || []);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          setApiError(error.message || "Unable to fetch events.");
+          setEvents([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) setEventsLoading(false);
+      }
+    }
+
+    fetchEvents();
+    return () => controller.abort();
+  }, [cityFilter]);
 
   // While the popup is open: lock page scroll and close on Escape.
   useEffect(() => {
@@ -138,19 +223,9 @@ export default function EventsClient({
     return [...map.entries()].map(([id, name]) => ({ id, name }));
   }, [events]);
 
-  const cities = useMemo(
-    () =>
-      [...new Set(events.map((event) => event.city).filter(Boolean))].sort(),
-    [events]
-  );
-
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
       if (clubFilter !== "all" && event.clubId !== clubFilter) {
-        return false;
-      }
-
-      if (cityFilter !== "all" && event.city !== cityFilter) {
         return false;
       }
 
@@ -161,14 +236,12 @@ export default function EventsClient({
 
       return true;
     });
-  }, [events, clubFilter, cityFilter, dateFrom, dateTo]);
+  }, [events, clubFilter, dateFrom, dateTo]);
 
-  const hasFilters =
-    clubFilter !== "all" || cityFilter !== "all" || dateFrom || dateTo;
+  const hasFilters = clubFilter !== "all" || dateFrom || dateTo;
 
   function resetFilters() {
     setClubFilter("all");
-    setCityFilter("all");
     setDateFrom("");
     setDateTo("");
   }
@@ -381,31 +454,39 @@ data-tg-order="2"
       >
         <div className="flex flex-col gap-3 xl:flex-row xl:items-end">
           <div className="grid flex-1 grid-cols-2 gap-2.5 xl:grid-cols-4">
-            <FilterField label="Club">
+            <FilterField label="Select City">
               <select
-                value={clubFilter}
-                onChange={(e) => setClubFilter(e.target.value)}
+                value={cityFilter}
+                onChange={(e) => {
+                  setCityFilter(e.target.value);
+                  setDateFrom("");
+                  setDateTo("");
+                }}
                 className={FIELD}
+                disabled={citiesLoading}
               >
-                <option value="all">All clubs</option>
-                {clubs.map((club) => (
-                  <option key={club.id} value={club.id}>
-                    {club.name}
+                <option value="">
+                  {citiesLoading ? "Loading cities..." : "Select your city"}
+                </option>
+                {cities.map((city) => (
+                  <option key={city} value={city}>
+                    {city}
                   </option>
                 ))}
               </select>
             </FilterField>
 
-            <FilterField label="City">
+            <FilterField label="Club">
               <select
-                value={cityFilter}
-                onChange={(e) => setCityFilter(e.target.value)}
+                value={clubFilter}
+                onChange={(e) => setClubFilter(e.target.value)}
                 className={FIELD}
+                disabled={!cityFilter || eventsLoading}
               >
-                <option value="all">All cities</option>
-                {cities.map((city) => (
-                  <option key={city} value={city}>
-                    {city}
+                <option value="all">All clubs</option>
+                {clubs.map((club) => (
+                  <option key={club.id} value={club.id}>
+                    {club.name}
                   </option>
                 ))}
               </select>
@@ -452,7 +533,41 @@ data-tg-order="2"
 
       {/* ================= EVENT CARDS ================= */}
 
-      {filteredEvents.length === 0 ? (
+      {apiError && (
+        <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+          {apiError}
+        </div>
+      )}
+
+      {!cityFilter && !citiesLoading && !apiError && (
+        <div className="flex flex-col items-center rounded-[2rem] border border-dashed border-[#6a3f9e]/25 bg-white/40 p-10 text-center backdrop-blur-md">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#6a3f9e]/15 bg-gradient-to-br from-[#6a3f9e]/20 to-[#6a3f9e]/5 text-[#4B176B]">
+            <MapPin size={26} />
+          </div>
+          <h2 className="mt-4 font-bold text-[#24112f]">Select your city</h2>
+          <p className="mt-1 text-sm text-[#6f6577]">
+            Choose your city above to explore upcoming Purple experiences.
+          </p>
+        </div>
+      )}
+
+      {citiesLoading && (
+        <div className="flex items-center justify-center gap-3 rounded-3xl bg-white/50 p-10">
+          <Loader2 size={22} className="animate-spin text-[#6a3f9e]" />
+          <span className="text-sm font-medium text-[#6a3f9e]">Loading available cities...</span>
+        </div>
+      )}
+
+      {cityFilter && eventsLoading && (
+        <div className="flex items-center justify-center gap-3 rounded-3xl bg-white/50 p-12">
+          <Loader2 size={22} className="animate-spin text-[#6a3f9e]" />
+          <span className="text-sm font-medium text-[#6a3f9e]">
+            Finding experiences in {cityFilter}...
+          </span>
+        </div>
+      )}
+
+      {cityFilter && !eventsLoading && filteredEvents.length === 0 ? (
         <div className="flex flex-col items-center rounded-[2rem] border border-dashed border-[#6a3f9e]/25 bg-white/40 p-10 text-center backdrop-blur-md" 
         
         >
@@ -477,7 +592,7 @@ data-tg-order="2"
             <span className="relative">Clear filters</span>
           </button>
         </div>
-      ) : (
+      ) : cityFilter && !eventsLoading ? (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4 "
         data-tg-tour="Browse event cards to view schedules, locations, and membership requirements."
 data-tg-title="Explore Events"
@@ -620,7 +735,7 @@ data-tg-order="3">
             );
           })}
         </div>
-      )}
+      ) : null}
 
       {/* ================= TOAST (portal) ================= */}
 

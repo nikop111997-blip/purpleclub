@@ -9,14 +9,23 @@ import {
   Heart,
   Zap,
   RotateCw,
+  MapPin,
+  CalendarDays,
 } from "lucide-react";
 import Image from "next/image";
+import MembershipButton from "./MembershipButton";
+
+const CITY_LAUNCHES = [
+  { id: "kota", city: "Kota", date: "03 Jan 2027", shortDate: "03 Jan" },
+  { id: "hyderabad", city: "Hyderabad", date: "07 Jan 2027", shortDate: "07 Jan" },
+  { id: "delhi", city: "Delhi", date: "10 Jan 2027", shortDate: "10 Jan" },
+];
 
 const plans = [
   {
-    id: "charter-member",
+    id: "charter-membership",
     number: "01",
-    title: "Charter Member",
+    title: "Charter Membership",
     subtitle: "Be part of the beginning.",
     price: "₹14,999",
     priceNote: "Charter membership",
@@ -295,14 +304,9 @@ function PlanCard({ plan, session, reduceMotion, index }) {
               <ArrowRight size={15} className="shrink-0" />
             </button>
                   :
-            <a
-              href={href}
-              onClick={(event) => event.stopPropagation()}
-              className="flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full bg-[#291044] px-2.5 py-2 text-[11px] font-black text-[#d4ff3f] sm:gap-2 sm:px-3 sm:text-xs"
-            >
-              <span>View membership</span>
-              <ArrowRight size={15} className="shrink-0" />
-            </a>}
+           <MembershipButton planId={plan.id} planName={plan.title} price={plan.id==='membership'? 1499:14999} session={session}
+                priceLabel={plan.price} priceNote={plan.priceNote} buttonText={'Get Membership'} className={"rounded-full bg-[#291044] px-6 py-3 font-bold text-[#d4ff3f]"}
+             />}
           </div>
         </div>
 
@@ -430,14 +434,9 @@ function PlanCard({ plan, session, reduceMotion, index }) {
                 <ArrowRight size={16} className="shrink-0" />
               </button>
              
-             : <a
-                href={href}
-                onClick={(event) => event.stopPropagation()}
-                className="relative z-10 flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-[#d4ff3f] px-3 py-2.5 text-center text-xs font-black text-[#291044] transition-transform hover:scale-[1.02] sm:text-sm"
-              >
-                <span>View membership</span>
-                <ArrowRight size={16} className="shrink-0" />
-              </a>}
+             : <MembershipButton planId={plan.id} planName={plan.title} price={plan.id==='membership'? 1499:14999} session={session}
+                priceLabel={plan.price} priceNote={plan.priceNote} buttonText={'Get Membership'} className={"rounded-full bg-[#291044] px-6 py-3 font-bold text-[#d4ff3f]"}
+             />}
             </div>
           </div>
         </div>
@@ -484,8 +483,51 @@ export default function OneSundaySection({ session }) {
           </p>
         </motion.div>
 
+        {/* City launches */}
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.55, ease: "easeOut" }}
+          className="mx-auto mt-8 max-w-2xl sm:mt-10"
+        >
+          <p className="mb-3 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-[#d4ff3f] sm:text-xs">
+            Cities launching soon
+          </p>
+
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {CITY_LAUNCHES.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center justify-center gap-2.5 rounded-xl border border-white/20 bg-white/10 px-2 py-2.5 text-center backdrop-blur-sm sm:px-4 sm:py-3 sm:text-left"
+              >
+                {/* Icon hidden on mobile */}
+                <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#d4ff3f] text-[#291044] sm:flex">
+                  <MapPin size={18} />
+                </span>
+
+                <div className="min-w-0">
+                  <h3 className="truncate text-xs font-bold text-white sm:text-sm">
+                    {item.city}
+                  </h3>
+
+                  <p className="mt-0.5 flex items-center justify-center gap-1 text-[10px] text-white/75 sm:justify-start sm:text-xs">
+                    <CalendarDays
+                      size={12}
+                      className="hidden shrink-0 text-[#d4ff3f] sm:block"
+                    />
+                    {/* Short date on mobile, full date on larger screens */}
+                    <span className="sm:hidden">{item.shortDate}</span>
+                    <span className="hidden sm:inline">{item.date}</span>
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+
         {/* Membership cards */}
-        <div className="mt-10 grid grid-cols-1 items-start gap-5 sm:mt-14 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 items-start gap-5 sm:mt-12 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
           {plans.map((plan, index) => (
             <motion.div
               key={plan.id}

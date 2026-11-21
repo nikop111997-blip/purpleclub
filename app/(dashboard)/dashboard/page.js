@@ -475,7 +475,7 @@ data-tg-title="Your Dashboard Overview"
 data-tg-group="member-dashboard"
 data-tg-order="2"
 >
-<section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+<section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 <DashboardStat
 icon={ShieldCheck}
 label="Membership"
@@ -497,12 +497,8 @@ href="/dashboard/registrations"
 highlight={Boolean(memberQrCode)}
 />
 {/* ROLE-BASED REGISTRATION CARD */}
-{isSuperCoach ? (
+{isSuperCoach && (
 <SuperCoachRegistrationCard clubs={superCoachClubs} />
-) : (
-<RegistrationRequiredCard
-registrationCount={registrations.length}
-/>
 )}
 <DashboardStat
 icon={CalendarDays}

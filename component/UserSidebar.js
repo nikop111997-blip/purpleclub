@@ -16,7 +16,8 @@ import {
   ChevronRight,
   BadgeCheckIcon,
   ScanLine,
-  UserPlus2Icon
+  UserPlus2Icon,
+  Wallet
 } from "lucide-react";
 const scanMenuItem = {
   label: "Scan Member Attendance",
@@ -39,6 +40,7 @@ const menuItems = [
     href: "/dashboard/events",
     icon: CalendarDays,
   },
+  
   {
     label: "My Registrations",
     href: "/dashboard/registrations",
@@ -53,6 +55,11 @@ const menuItems = [
     label: "Attendance",
     href: "/dashboard/attendance",
     icon: Clock3,
+  },
+  {
+    label: "Payments",
+    href: "/dashboard/payments",
+    icon: Wallet,
   },
   {
     label: "Profile",

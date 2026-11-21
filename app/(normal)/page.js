@@ -15,7 +15,7 @@ export default async function Page(){
     
     <AboutRunClub />
     <ScrollBoxes session={session}/>
-    <OneSundaySection/>
+    <OneSundaySection session={session}/>
     <Home/>
     
     <FaqSection session={session}/>

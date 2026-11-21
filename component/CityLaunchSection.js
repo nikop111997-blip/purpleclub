@@ -1,27 +1,24 @@
-
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ArrowRight,
   HeartHandshake,
   Users,
   UserPlus,
-  X,
-  MapPin,
-  Search,
-  Sparkles,
-  CheckCircle2,
-  LoaderCircle,
-  Mail,
-  Phone,
-  PartyPopper,
   MoveUpRight,
-  Star,
-  Mic2Icon,
-  Speaker,
   BellRing,
+  Crown,
+  Zap,
+  X,
+  Check,
+  MapPin,
+  CalendarDays,
 } from "lucide-react";
+
+import NotifyCityModal from "./NotifyCityModal";
+import MembershipButton from "@/component/MembershipButton";
+import GallerySection from "./GallerySection";
 
 const opportunities = [
   {
@@ -31,12 +28,10 @@ const opportunities = [
     description:
       "Be among the founding members helping bring Purple Club to your city.",
     button: "Become a Founding Member",
-    href: "#membership",
     label: "FOUNDING COMMUNITY",
     number: "01",
     background: "#fff",
     accent: "#6b3fa0",
-    rotation: "-1deg",
   },
   {
     id: "coach",
@@ -45,237 +40,86 @@ const opportunities = [
     description:
       "Help create, lead and grow Purple Club experiences in your city.",
     button: "Become a Charter Coach",
-    href: "#membership",
     label: "LEAD THE MOVEMENT",
     number: "02",
     background: "#fff",
     accent: "#6b3fa0",
-    rotation: "1deg",
   },
 ];
 
-const initialForm = {
-  name: "",
-  email: "",
-  mobile: "",
-  cityId: "",
-  city: "",
-  state: "",
-};
+const CITY_LAUNCHES = [
+  { id: "kota", city: "Kota", date: "03 Jan 2027", shortDate: "03 Jan" },
+  { id: "hyderabad", city: "Hyderabad", date: "07 Jan 2027", shortDate: "07 Jan" },
+  { id: "delhi", city: "Delhi", date: "10 Jan 2027", shortDate: "10 Jan" },
+];
 
-export default function CityLaunchSection() {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState(initialForm);
-  const [cityQuery, setCityQuery] = useState("");
-  const [cities, setCities] = useState([]);
-  const [cityLoading, setCityLoading] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState("");
-  const cityWrapperRef = useRef(null);
-  const nameInputRef = useRef(null);
+const PLANS = [
+  {
+    id: "charter-membership",
+    title: "Charter Membership",
+    subtitle: "Be part of the beginning.",
+    price: "₹14,999",
+    priceNote: "Charter membership",
+    label: "FOUNDING CREW",
+    character: Crown,
+    benefits: [
+      "Everything included in regular Membership",
+      "Motivation and accountability to keep showing up",
+      "Access to 4 exclusive Charter Member meetings",
+      "Special recognition across Purple Clubs anywhere in India",
+    ],
+  },
+  {
+    id: "charter-coach",
+    title: "Charter Coach",
+    subtitle: "Lead the movement.",
+    price: "₹14,999",
+    priceNote: "Only For Kayapalat Active Coaches",
+    label: "COACH SQUAD",
+    character: Zap,
+    benefits: [
+      "Everything included in regular Membership",
+      "Motivation and accountability to keep showing up",
+      "Access to 4 exclusive Charter Member meetings",
+      "Special recognition across Purple Clubs anywhere in India",
+      "Exclusive eligibility for Kayapalat Active Coaches",
+    ],
+  },
+];
 
-  // Search cities through your existing API.
-useEffect(() => {
-  if (
-    !modalOpen ||
-    form.cityId ||
-    cityQuery.trim().length < 2
-  ) {
-    setCities([]);
-    setCityLoading(false);
-    setDropdownOpen(false);
-    return;
-  }
-
-  let cancelled = false;
-
-  const timer = setTimeout(async () => {
-    try {
-      setCityLoading(true);
-
-      const response = await fetch(
-        `/api/cities?q=${encodeURIComponent(cityQuery.trim())}`
-      );
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error("Could not load cities.");
-      }
-
-      if (!cancelled) {
-        setCities(data.cities || []);
-        setDropdownOpen(true);
-      }
-    } catch {
-      if (!cancelled) {
-        setCities([]);
-        setDropdownOpen(false);
-      }
-    } finally {
-      if (!cancelled) setCityLoading(false);
-    }
-  }, 300);
-
-  return () => {
-    cancelled = true;
-    clearTimeout(timer);
-  };
-}, [cityQuery, modalOpen, form.cityId]);
-
-  // Close city dropdown when clicking outside.
-  useEffect(() => {
-    function handleOutsideClick(event) {
-      if (
-        cityWrapperRef.current &&
-        !cityWrapperRef.current.contains(event.target)
-      ) {
-        setDropdownOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handleOutsideClick);
-    return () =>
-      document.removeEventListener("mousedown", handleOutsideClick);
-  }, []);
-
-  // Lock page scrolling while the modal is open.
-  useEffect(() => {
-    if (!modalOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const timer = setTimeout(() => nameInputRef.current?.focus(), 150);
-
-    function handleKeyDown(event) {
-      if (event.key === "Escape" && !submitting) {
-        setModalOpen(false);
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      clearTimeout(timer);
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [modalOpen, submitting]);
-
-  function openModal() {
-    setForm(initialForm);
-    setCityQuery("");
-    setCities([]);
-    setError("");
-    setSuccess(false);
-    setDropdownOpen(false);
-    setModalOpen(true);
-  }
-
-  function updateField(event) {
-    const { name, value } = event.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
-    setError("");
-  }
-
- function selectCity(city) {
-  setForm((previous) => ({
-    ...previous,
-    cityId: city.id,
-    city: city.city,
-    state: city.state || "",
-  }));
-
-  setCityQuery(
-    city.state ? `${city.city}, ${city.state}` : city.city
+export default function CityLaunchSection({ session }) {
+  const [showNotifyForm, setShowNotifyForm] = useState(false);
+  const [showPlanSelector, setShowPlanSelector] = useState(false);
+  const [selectedPlanId, setSelectedPlanId] = useState(
+    "charter-membership"
   );
 
-  setDropdownOpen(false);
-  setCities([]);
-  setCityLoading(false);
-  setError("");
-}
+  const closeNotifyForm = useCallback(() => {
+    setShowNotifyForm(false);
+  }, []);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setError("");
+  const openPlanSelector = (planId = "charter-membership") => {
+    setSelectedPlanId(planId);
+    setShowPlanSelector(true);
+  };
 
-    if (!form.cityId || !form.city) {
-      setError("Please select a city from the suggestions.");
-      return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-
-    const digits = form.mobile.replace(/\D/g, "");
-
-    if (digits.length < 10 || digits.length > 15) {
-      setError("Please enter a valid mobile number.");
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-
-      const response = await fetch("/api/city-notifications", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: form.name.trim(),
-          email: form.email.trim(),
-          mobile: form.mobile.trim(),
-          cityId: form.cityId,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(
-          data.message || "Something went wrong. Please try again."
-        );
-      }
-
-      setSuccess(true);
-
-      // Show success before automatically closing the modal.
-      setTimeout(() => {
-        setModalOpen(false);
-        setSuccess(false);
-        setForm(initialForm);
-        setCityQuery("");
-      }, 1800);
-    } catch (err) {
-      setError(err.message || "Unable to submit. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  const selectedPlan = PLANS.find(
+    (plan) => plan.id === selectedPlanId
+  );
 
   return (
     <>
-      <section className="relative isolate border-t border-b border-dashed flex min-h-screen items-center overflow-hidden bg-[#6b3fa0] px-4 py-20 font-sans text-white sm:px-8 lg:min-h-[100svh] lg:px-20 lg:py-16">
-    
-
-        <div className="relative mx-auto w-full">
+      <section className="relative isolate flex min-h-screen items-center overflow-hidden border-y border-dashed bg-[#ccff00] px-4 py-20 font-sans text-white ">
+        <div className="relative mx-auto w-340">
           {/* Header */}
           <header className="mb-8 max-w-4xl sm:mb-10 lg:mb-7">
-            <div className="mb-4  py-1 text-[10px] font-semibold uppercase tracking-[0.02em] border-b w-fit text-[#fff] sm:text-xs">
-          
+            <div className="mb-4 w-fit border-b py-1 text-[10px] font-semibold uppercase tracking-[0.02em] text-black sm:text-xs">
               Come as you are. Come alive.
             </div>
 
-            <h2 className="max-w-2xl text-4xl sm:text-5xl font-bold leading-[0.94]">
+            <h2 className="max-w-2xl text-4xl font-bold leading-[0.94] sm:text-5xl text-black">
               Something wonderful is coming to{" "}
-              <span className="relative inline-block text-[#d4ff3f]">
+              <span className="relative inline-block text-[#6b3fa0]">
                 your city.
                 <svg
                   aria-hidden="true"
@@ -293,23 +137,23 @@ useEffect(() => {
               </span>
             </h2>
 
-            <p className="mt-5 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-base lg:mt-4">
-              Purple Club hasn&apos;t launched in your city yet. But you
+            <p className="mt-5 max-w-2xl text-sm leading-relaxed text-black/80 sm:text-base lg:mt-4">
+              Purple Club is launching in three cities. You
               could be part of bringing it to life.
             </p>
 
             <div className="mt-4 flex items-start gap-3 text-sm font-semibold sm:items-center">
-              <span className="flex h-9 w-9 shrink-0 -rotate-0 items-center justify-center rounded-full bg-white/10 text-[#d4ff3f]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/10 text-[#020202]">
                 <UserPlus size={19} />
               </span>
-              <p className="max-w-xl leading-relaxed">
+              <p className="max-w-xl leading-relaxed text-black">
                 Join the founding community and help make Purple Club a
                 reality in your city.
               </p>
             </div>
           </header>
-
-          {/* Playful opportunity cards */}
+<GallerySection />
+          {/* Opportunity cards */}
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-7">
             {opportunities.map((item) => {
               const Icon = item.icon;
@@ -317,18 +161,13 @@ useEffect(() => {
               return (
                 <article
                   key={item.id}
-                  style={{
-                    backgroundColor: item.background,
-                  }}
-                  className="group relative flex min-h-[300px] flex-col overflow-hidden rounded-[28px] p-5 text-[#24152e] transition duration-300 hover:-translate-y-1 hover:rotate-0 sm:min-h-[320px] sm:p-7 lg:min-h-[280px] lg:p-6 xl:min-h-[300px]"
+                  className="group relative bg-white/60 backdrop-blur-2xl flex min-h-[300px] flex-col overflow-hidden rounded-[28px] b p-5 text-[#24152e] transition duration-300 hover:-translate-y-1 sm:min-h-[320px] sm:p-7 lg:min-h-[280px] lg:p-6 xl:min-h-[300px]"
                 >
-                  {/* Decorative graphic */}
-               
-
                   <div className="relative z-10 flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-[0.13em]">
                       PURPLE CLUB
                     </span>
+
                     <span className="rounded-full border border-[#24152e]/25 px-3 py-1.5 text-[9px] font-bold tracking-[0.1em] sm:text-[10px]">
                       {item.label}
                     </span>
@@ -336,7 +175,7 @@ useEffect(() => {
 
                   <div className="relative z-10 mt-7 sm:mt-9 lg:mt-7">
                     <span
-                      className="inline-flex  rounded-lg px-2.5 py-1 text-[10px] font-bold text-white"
+                      className="inline-flex rounded-lg px-2.5 py-1 text-[10px] font-bold text-white"
                       style={{ backgroundColor: item.accent }}
                     >
                       THE NEXT CHAPTER · {item.number}
@@ -344,22 +183,31 @@ useEffect(() => {
 
                     <h2 className="mt-3 max-w-[75%] text-3xl font-bold leading-[0.96] tracking-[-0.02em]">
                       {item.title}
-                      <span
-                        className="ml-1 inline-block align-top text-xl"
-                        style={{ color: item.accent }}
-                      >
-                       {item.id==='coach' && '*'}
-                      </span>
+                      {item.id === "coach" && (
+                        <span
+                          className="ml-1 inline-block align-top text-xl"
+                          style={{ color: item.accent }}
+                        >
+                          *
+                        </span>
+                      )}
                     </h2>
 
-                    <p className="mt-3 max-w-[80%] text-xs leading-relaxed text-[#24152e]/75 sm:text-base lg:max-w-[75%] lg:text-sm xl:text-sm">
+                    <p className="mt-3 max-w-[80%] text-xs leading-relaxed text-[#24152e]/75 sm:text-base lg:max-w-[75%] lg:text-sm">
                       {item.description}
                     </p>
                   </div>
 
                   <div className="relative z-10 mt-auto pt-6">
-                    <a
-                      href={item.href}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openPlanSelector(
+                          item.id === "coach"
+                            ? "charter-coach"
+                            : "charter-membership"
+                        )
+                      }
                       className="inline-flex min-h-12 w-full items-center justify-between gap-3 rounded-full border-2 border-[#6b3fa0] bg-[#6b3fa0] px-4 py-3 text-sm font-extrabold text-white transition duration-200 hover:bg-transparent hover:text-[#24152e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24152e] focus-visible:ring-offset-2"
                     >
                       {item.button}
@@ -367,7 +215,7 @@ useEffect(() => {
                         size={19}
                         className="shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                       />
-                    </a>
+                    </button>
                   </div>
 
                   <span
@@ -384,18 +232,18 @@ useEffect(() => {
           {/* Notification CTA */}
           <div className="mt-10 flex flex-col items-center justify-between gap-5 border-t border-white/20 pt-7 text-center sm:flex-row sm:text-left lg:mt-8 lg:pt-6">
             <div>
-              <p className="text-lg font-bold tracking-tight sm:text-xl">
-                Not ready to lead? That&apos;s okay.
+              <p className="text-lg font-bold tracking-tight sm:text-xl text-black">
+               Not Launched in Your City? No Problem
               </p>
-              <p className="mt-1 text-sm text-white/70">
+              <p className="mt-1 text-sm text-[#6b3fa0]">
                 Your city. Your people. Your next chapter.
               </p>
             </div>
 
             <button
               type="button"
-              onClick={openModal}
-              className="group inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-3 rounded-full bg-[#d4ff3f] px-6 py-3 text-sm font-bold text-[#24152e] transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"
+              onClick={() => setShowNotifyForm(true)}
+              className="group inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-3 rounded-full bg-[#6b3fa0] px-6 py-3 text-sm font-bold text-[#fff] transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"
             >
               <BellRing size={18} />
               Notify Me When Purple Arrives
@@ -408,282 +256,231 @@ useEffect(() => {
         </div>
       </section>
 
-      {/* Notification modal */}
-      {modalOpen && (
+      {/* City notification modal */}
+      <NotifyCityModal
+        isOpen={showNotifyForm}
+        onClose={closeNotifyForm}
+      />
+
+      {/* Membership plan selector */}
+      {showPlanSelector && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#180e20]/75 p-3 backdrop-blur-md sm:p-6"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !submitting) {
-              setModalOpen(false);
-            }
-          }}
+          className="fixed inset-0 z-[999] flex items-end justify-center bg-[#24112f]/60 font-sans backdrop-blur-sm sm:items-center sm:p-5"
+          onClick={() => setShowPlanSelector(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="notify-title"
-            className="relative my-auto w-full max-w-lg overflow-visible font-sans rounded-[28px] border-2 border-[#24152e] bg-[#fffaf0] text-[#f4f4f4] shadow-[8px_8px_0_#d4ff3f] sm:rounded-[32px]"
+            aria-label="Choose your Purple membership"
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex max-h-[100dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[24px] bg-white text-[#24112f] shadow-2xl sm:max-h-[92vh] sm:rounded-[28px]"
           >
-            {/* Modal top strip */}
-            <div className="relative overflow-hidden rounded-t-[26px] bg-[#6b3fa0] px-5 pb-5 pt-5 sm:px-7 sm:pt-6 ">
-              <div className="absolute -right-5 -top-8 h-28 w-28 rounded-full border-[14px] border-white/20" />
+            <button
+              type="button"
+              onClick={() => setShowPlanSelector(false)}
+              aria-label="Close"
+              className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[#ECE6F3] bg-white text-[#6a3f9e] transition hover:bg-[#F7F3FB] sm:right-4 sm:top-4 sm:h-9 sm:w-9"
+            >
+              <X size={18} />
+            </button>
 
-              <button
-                type="button"
-                onClick={() => !submitting && setModalOpen(false)}
-                disabled={submitting}
-                aria-label="Close modal"
-                className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center text-black justify-center rounded-full border-2 border-[#24152e] bg-[#fffaf0] transition hover:rotate-90 disabled:opacity-50"
-              >
-                <X size={18} />
-              </button>
-
-              <h2
-                id="notify-title"
-                className="relative z-10 mt-4 max-w-sm text-3xl font-bold leading-[0.98] tracking-[-0.02em] sm:text-2xl"
-              >
-                Let&apos;s bring
-                <br />
-                Purple Club to{" "}
-                <span className="relative inline-block">
-                  your city!
-                  <span className="absolute -bottom-1 left-0 h-1 w-full -rotate-2 rounded-full bg-[#6b3fa0]" />
+            {/* Scrollable content (fits one screen on mobile) */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-7">
+              <div className="pr-10">
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#6a3f9e] sm:text-[11px]">
+                  YOUR PURPLE JOURNEY STARTS HERE
                 </span>
-              </h2>
 
-              <p className="relative z-10 mt-3 max-w-sm text-sm leading-relaxed text-[#fff]/75">
-                Tell us a little about yourself. We&apos;ll let you know
-                when your Purple Club community is getting ready.
-              </p>
-            </div>
+                <h2 className="mt-1 text-xl font-bold tracking-tight sm:mt-2 sm:text-3xl">
+                  Choose your membership
+                </h2>
 
-            {success ? (
-              <div className="flex min-h-[360px] flex-col items-center justify-center px-6 py-10 text-center sm:px-10 text-black">
-                <div className="flex h-20 w-20 -rotate-6 items-center justify-center rounded-[25px] border-2 border-[#24152e] bg-[#d4ff3f] shadow-[4px_4px_0_#24152e]">
-                  <PartyPopper size={39} strokeWidth={1.7} />
-                </div>
+                <p className="mt-2 hidden text-sm leading-relaxed text-[#756b7d] sm:block">
+                  Choose how you want to be part of the Purple founding
+                  community.
+                </p>
+              </div>
 
-                <h3 className="mt-7 text-3xl font-bold tracking-tight">
-                  You&apos;re on the list!
-                </h3>
-
-                <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#24152e]/65">
-                  We can&apos;t wait to bring Purple Club to{" "}
-                  <strong>{form.city}</strong>. Keep an eye on your inbox!
+              {/* City launches */}
+              <div className="mt-4 sm:mt-5">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#6a3f9e]">
+                  Cities launching soon
                 </p>
 
-                <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#e6f4a6] px-4 py-2 text-xs font-bold">
-                  <CheckCircle2 size={16} />
-                  You&apos;re part of what&apos;s next
+                <div className="grid grid-cols-3 gap-2">
+                  {CITY_LAUNCHES.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-center gap-2 rounded-xl border border-[#ECE6F3] bg-[#F7F3FB] px-2 py-2 text-center sm:justify-start sm:px-3 sm:text-left"
+                    >
+                      {/* Icon hidden on mobile */}
+                      <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EDE5F5] text-[#6b3fa0] sm:flex">
+                        <MapPin size={16} />
+                      </span>
+
+                      <div className="min-w-0">
+                        <h3 className="truncate text-xs font-bold text-[#24112f] sm:text-sm">
+                          {item.city}
+                        </h3>
+                        <p className="mt-0.5 flex items-center justify-center gap-1 text-[10px] text-[#756b7d] sm:justify-start sm:text-[11px]">
+                          <CalendarDays
+                            size={11}
+                            className="hidden shrink-0 text-[#6b3fa0] sm:block"
+                          />
+                          <span className="sm:hidden">{item.shortDate}</span>
+                          <span className="hidden sm:inline">{item.date}</span>
+                        </p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-7 text-black font-sans">
-                {/* City autocomplete */}
-                <div ref={cityWrapperRef} className="relative">
-                  <label
-                    htmlFor="notify-city"
-                    className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.09em]"
-                  >
-                    <MapPin size={15} className="text-[#6b3fa0]" />
-                    Which city are you in?
-                  </label>
 
-                  <div
-                    className={`flex min-h-12 items-center gap-2 rounded-xl border-2 bg-white px-3 transition ${
-                      dropdownOpen
-                        ? "border-[#6b3fa0]"
-                        : "border-[#24152e]/15 focus-within:border-[#6b3fa0]"
-                    }`}
-                  >
-                    <Search size={18} className="shrink-0 text-[#6b3fa0]" />
+              {/* Plans */}
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-4">
+                {PLANS.map((plan) => {
+                  const Icon = plan.character;
+                  const isSelected = selectedPlanId === plan.id;
 
-                    <input
-                      id="notify-city"
-                      type="text"
-                      autoComplete="off"
-                      value={cityQuery}
-                      onChange={(event) => {
-                        setCityQuery(event.target.value);
-                        setForm((previous) => ({
-                          ...previous,
-                          cityId: "",
-                          city: "",
-                          state: "",
-                        }));
-                        setDropdownOpen(true);
-                        setError("");
-                      }}
-                      onFocus={() => {
-                        if (cityQuery.length >= 2) setDropdownOpen(true);
-                      }}
-                      placeholder="Search your city..."
-                      required
-                      className="min-w-0 flex-1 bg-transparent py-3 text-sm font-medium outline-none placeholder:text-[#24152e]/40"
-                    />
+                  return (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      onClick={() => setSelectedPlanId(plan.id)}
+                      aria-pressed={isSelected}
+                      className={`relative rounded-xl border-2 p-3 text-left transition sm:rounded-2xl sm:p-5 ${
+                        isSelected
+                          ? "border-[#6b3fa0] bg-[#F7F3FB]"
+                          : "border-[#ECE6F3] bg-white hover:border-[#c9b5df]"
+                      }`}
+                    >
+                      {isSelected && (
+                        <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#6b3fa0] text-white sm:right-3 sm:top-3 sm:h-6 sm:w-6">
+                          <Check size={12} />
+                        </span>
+                      )}
 
-                    {cityLoading && (
-                      <LoaderCircle
-                        size={17}
-                        className="animate-spin text-[#6b3fa0]"
-                      />
-                    )}
+                      <div className="hidden h-11 w-11 items-center justify-center rounded-xl bg-[#EDE5F5] text-[#6b3fa0] sm:flex">
+                        <Icon size={22} />
+                      </div>
+
+                      <span className="mt-4 hidden rounded-full bg-[#EDE5F5] px-2.5 py-1 text-[9px] font-bold tracking-wider text-[#6b3fa0] sm:inline-flex">
+                        {plan.label}
+                      </span>
+
+                      <h3 className="pr-5 text-sm font-bold leading-tight sm:mt-3 sm:pr-0 sm:text-lg">
+                        {plan.title}
+                      </h3>
+
+                      <p className="mt-1 hidden text-xs text-[#756b7d] sm:block">
+                        {plan.subtitle}
+                      </p>
+
+                      <p className="mt-1 text-lg font-extrabold sm:mt-4 sm:text-2xl">
+                        {plan.price}
+                      </p>
+
+                      <p className="mt-0.5 text-[10px] leading-tight text-[#756b7d] sm:mt-1">
+                        {plan.priceNote}
+                      </p>
+
+                      {/* Benefits inside card: desktop only */}
+                      <div className="hidden sm:block">
+                        <div className="my-4 border-t border-[#E7DEEF]" />
+
+                        <div className="space-y-2.5">
+                          {plan.benefits.map((benefit, index) => (
+                            <div
+                              key={index}
+                              className="flex items-start gap-2 text-xs leading-relaxed text-[#554b5e]"
+                            >
+                              <Check
+                                size={14}
+                                className="mt-0.5 shrink-0 text-[#6b3fa0]"
+                              />
+                              <span>{benefit}</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div
+                          className={`mt-5 rounded-full py-2 text-center text-xs font-bold ${
+                            isSelected
+                              ? "bg-[#6b3fa0] text-white"
+                              : "bg-[#F1ECF6] text-[#6b3fa0]"
+                          }`}
+                        >
+                          {isSelected ? "Selected" : "Select this plan"}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Benefits of selected plan: mobile only */}
+              {selectedPlan && (
+                <div className="mt-3 rounded-xl bg-[#F7F3FB] p-3 sm:hidden">
+                  <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#6a3f9e]">
+                    What you get
+                  </p>
+                  <div className="space-y-1.5">
+                    {selectedPlan.benefits.map((benefit, index) => (
+                      <div
+                        key={index}
+                        className="flex items-start gap-2 text-[11px] leading-snug text-[#554b5e]"
+                      >
+                        <Check
+                          size={12}
+                          className="mt-0.5 shrink-0 text-[#6b3fa0]"
+                        />
+                        <span>{benefit}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Sticky buy bar */}
+            <div className="shrink-0 border-t border-[#ECE6F3] bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_rgba(36,17,47,0.06)] sm:px-7 sm:py-5 sm:shadow-none">
+              {selectedPlan && (
+                <>
+                  <div className="mb-2 flex items-center justify-between gap-3 sm:mb-4">
+                    <div>
+                      <p className="text-[10px] text-[#756b7d] sm:text-[11px]">
+                        Selected membership
+                      </p>
+                      <p className="text-sm font-bold">
+                        {selectedPlan.title}
+                      </p>
+                    </div>
+
+                    <p className="text-lg font-extrabold">
+                      {selectedPlan.price}
+                    </p>
                   </div>
 
-                  {dropdownOpen && cityQuery.trim().length >= 2 && (
-                    <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-48 overflow-y-auto rounded-xl border-2 border-[#24152e] bg-white p-1.5 shadow-[4px_4px_0_#d4ff3f]">
-                      {cityLoading ? (
-                        <div className="flex items-center gap-2 px-3 py-4 text-sm text-[#24152e]/60">
-                          <LoaderCircle size={17} className="animate-spin" />
-                          Finding your city...
-                        </div>
-                      ) : cities.length > 0 ? (
-                        cities.map((city) => (
-                          <button
-                            key={city.id}
-                            type="button"
-                            onClick={() => selectCity(city)}
-                            className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition hover:bg-[#f6a8d9]/35 focus-visible:bg-[#f6a8d9]/35 focus-visible:outline-none"
-                          >
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#6b3fa0]/10 text-[#6b3fa0]">
-                              <MapPin size={17} />
-                            </span>
-                            <span>
-                              <span className="block text-sm font-bold">
-                                {city.city}
-                              </span>
-                              {city.state && (
-                                <span className="mt-0.5 block text-xs text-[#24152e]/55">
-                                  {city.state}
-                                </span>
-                              )}
-                            </span>
-                            <ArrowRight size={15} className="ml-auto" />
-                          </button>
-                        ))
-                      ) : (
-                        <p className="px-3 py-4 text-sm text-[#24152e]/60">
-                          No cities found. Try another spelling.
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {form.cityId && (
-                    <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#47752c]">
-                      <CheckCircle2 size={14} />
-                      {form.city}
-                      {form.state ? `, ${form.state}` : ""} selected
-                    </p>
-                  )}
-                </div>
-
-                {/* Name */}
-                <div>
-                  <label
-                    htmlFor="notify-name"
-                    className="mb-2 block text-xs font-bold uppercase tracking-[0.09em]"
-                  >
-                    Your name
-                  </label>
-                  <input
-                    ref={nameInputRef}
-                    id="notify-name"
-                    name="name"
-                    type="text"
-                    autoComplete="name"
-                    value={form.name}
-                    onChange={updateField}
-                    placeholder="What should we call you?"
-                    maxLength={100}
-                    required
-                    className="min-h-12 w-full rounded-xl border-2 border-[#24152e]/15 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#24152e]/40 focus:border-[#6b3fa0]"
+                  <MembershipButton
+                    session={session}
+                    planId={selectedPlan.id}
+                    planName={selectedPlan.title}
+                    price={Number(
+                      String(selectedPlan.price).replace(/[^0-9]/g, "")
+                    )}
+                    priceLabel={selectedPlan.price}
+                    priceNote={selectedPlan.priceNote}
+                    buttonText="Continue to membership"
+                    className="w-full"
                   />
-                </div>
+                </>
+              )}
 
-                {/* Email */}
-                <div>
-                  <label
-                    htmlFor="notify-email"
-                    className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.09em]"
-                  >
-                    <Mail size={14} className="text-[#6b3fa0]" />
-                    Email address
-                  </label>
-                  <input
-                    id="notify-email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    value={form.email}
-                    onChange={updateField}
-                    placeholder="you@example.com"
-                    maxLength={254}
-                    required
-                    className="min-h-12 w-full rounded-xl border-2 border-[#24152e]/15 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#24152e]/40 focus:border-[#6b3fa0]"
-                  />
-                </div>
-
-                {/* Mobile */}
-                <div>
-                  <label
-                    htmlFor="notify-mobile"
-                    className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.09em]"
-                  >
-                    <Phone size={14} className="text-[#6b3fa0]" />
-                    Mobile number
-                  </label>
-                  <input
-                    id="notify-mobile"
-                    name="mobile"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    value={form.mobile}
-                    onChange={updateField}
-                    placeholder="Your contact number"
-                    maxLength={20}
-                    required
-                    className="min-h-12 w-full rounded-xl border-2 border-[#24152e]/15 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#24152e]/40 focus:border-[#6b3fa0]"
-                  />
-                </div>
-
-                {error && (
-                  <p
-                    role="alert"
-                    className="rounded-xl border border-red-300 bg-red-50 px-3 py-2.5 text-sm font-medium text-red-700"
-                  >
-                    {error}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submitting || !form.cityId}
-                  className="group flex min-h-13 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#24152e] bg-[#d4ff3f] px-4 py-3.5 text-sm font-bold text-[#24152e] shadow-[3px_3px_0_#24152e] transition hover:-translate-y-0.5 hover:shadow-[5px_5px_0_#24152e] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
-                >
-                  {submitting ? (
-                    <>
-                      <LoaderCircle size={19} className="animate-spin" />
-                      Saving your spot...
-                    </>
-                  ) : (
-                    <>
-                      Count Me In
-                      <ArrowRight
-                        size={19}
-                        className="transition-transform group-hover:translate-x-1"
-                      />
-                    </>
-                  )}
-                </button>
-
-                <p className="text-center text-[11px] leading-relaxed text-[#24152e]/50">
-                  No spam. Just a little excitement when Purple Club gets
-                  closer to your city.
-                </p>
-              </form>
-            )}
+              <p className="mt-2 text-center text-[10px] leading-snug text-[#8b8192] sm:mt-3">
+                You will be asked to log in or register before continuing
+                to secure payment.
+              </p>
+            </div>
           </div>
         </div>
       )}

@@ -305,7 +305,7 @@ Your first Purple experience is on us. <span>No fitness level required.     </sp
           />
         </div>
       </section>
-<CityLaunchSection/>
+<CityLaunchSection session={session}/>
       <section ref={logosRef} className="relative z-10 w-full bg-[#6b3fa0]">
         <ProofSection session={session} />
       </section>
