@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowUpRight, MapPin, CalendarDays } from "lucide-react";
+import { ArrowUpRight, MapPin, CalendarDays, Dot } from "lucide-react";
 import { CITIES, FORM_URL } from "@/app/data/cities";
 import { useCallback, useState } from "react";
 import NotifyCityModal from "./NotifyCityModal";
@@ -30,9 +30,9 @@ export default function WhyYou() {
         {/* Header */}
         <div className="mx-auto mb-10  md:mb-14">
 
-          <span className="mb-6 inline-flex text-white items-center gap-2 bg-[#fff]/20 font-sans rounded-full border border-[#ffffff]/20 px-4 py-2 text-[11px]">
-            <span className="h-2 w-2 rounded-full bg-[#c5f31d]" />
-            PURPLE CLUB IN YOUR CITY
+          <span className="inline-flex items-center gap-2 mb-12 rounded-xl border border-[#d4ff3f]/20 bg-[#d4ff3f]/30 px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-[#d4ff3f]">
+            <Dot size={16} />
+            Bring Purple Club in Your City?
           </span>
 
           <h2 className="text-4xl sm:text-5xl font-medium leading-[1.02] tracking-[-0.035em] text-white">
