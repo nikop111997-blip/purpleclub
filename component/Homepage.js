@@ -225,7 +225,7 @@ export default function HomePage({ session }) {
           className="absolute inset-x-0 top-[clamp(4.5rem,11svh,8rem)] z-[99] font-sans flex justify-center px-4 text-center sm:px-6"
         >
           <div className="mx-auto w-full max-w-[1000px] text-center pt-3 sm:pt-6">
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 py-1 pl-1 pr-3 text-[10px] font-semibold uppercase tracking-wide sm:text-xs lg:mb-3">
+            {/* <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 py-1 pl-1 pr-3 text-[10px] font-semibold uppercase tracking-wide sm:text-xs lg:mb-3">
             <span className="rounded-full bg-[#d4ff3f] px-3 py-1 text-[#1a1a1a]">
               Purple Club
             </span>
@@ -233,8 +233,8 @@ export default function HomePage({ session }) {
           </div> <h3 className=" max-w-2xl mx-auto text-lg mb-4 mt-1 font-bold leading-[0.98] tracking-[-0.04em] text-[#d4ff3f] border-b w-fit pb-1">
 COME AS YOU ARE. COME ALIVE.
             </h3>
-          
-            <h1 className=" max-w-4xl mx-auto text-3xl md:text-3xl lg:text-5xl font-bold leading-[0.98] tracking-[-0.04em] text-[#ffffff]">
+           */}
+            <h1 className="mt-10 sm:mt-0 max-w-4xl mx-auto text-3xl md:text-3xl lg:text-5xl font-bold leading-[0.98] tracking-[-0.04em] text-[#ffffff]">
 What if <span className="text-[#d4ff3f]">Sunday became</span> the day you looked forward to all week?
             </h1>
 
@@ -248,7 +248,7 @@ Discover the joy of movement, the fun of play, the warmth of new friendships, an
               <PurpleExperienceVideo/>
 
               <p className="flex max-w-xs flex-col gap-0 text-xs leading-relaxed text-white/70 sm:flex-col sm:gap-0 sm:text-left">
-Your first Purple experience is on us. <span>No fitness level required.     </span>         </p>
+Your first Purple experience is on us.        </p>
             </div>
           </div>
         </div>
@@ -305,10 +305,11 @@ Your first Purple experience is on us. <span>No fitness level required.     </sp
           />
         </div>
       </section>
-<CityLaunchSection session={session}/>
       <section ref={logosRef} className="relative z-10 w-full bg-[#6b3fa0]">
         <ProofSection session={session} />
       </section>
+<CityLaunchSection session={session}/>
+      
     </main>
   );
 }

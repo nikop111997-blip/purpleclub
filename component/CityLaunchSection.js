@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { motion } from "framer-motion";
+
 import {
   ArrowRight,
   HeartHandshake,
@@ -13,9 +15,18 @@ import {
   X,
   Check,
   MapPin,
+  ArrowUpRight,
   CalendarDays,
 } from "lucide-react";
 
+const cities = [
+  "Kota",
+  "Hyderabad",
+  "Delhi NCR",
+  "Varanasi",
+  "Prayagraj",
+  "Mumbai",
+];
 import NotifyCityModal from "./NotifyCityModal";
 import MembershipButton from "@/component/MembershipButton";
 import GallerySection from "./GallerySection";
@@ -57,15 +68,15 @@ const PLANS = [
   {
     id: "charter-membership",
     title: "Charter Membership",
-    subtitle: "Be part of the beginning.",
+    subtitle: "Volunteer and Contribute to a cause.",
     price: "₹14,999",
     priceNote: "Charter membership",
     label: "FOUNDING CREW",
     character: Crown,
     benefits: [
-      "Everything included in regular Membership",
+      "Everything included in regular Membership with yearly access",
       "Motivation and accountability to keep showing up",
-      "Access to 4 exclusive Charter Member meetings",
+      "Access to Charter Members monthly lunch meetings",
       "Special recognition across Purple Clubs anywhere in India",
     ],
   },
@@ -74,11 +85,11 @@ const PLANS = [
     title: "Charter Coach",
     subtitle: "Lead the movement.",
     price: "₹14,999",
-    priceNote: "Only For Kayapalat Active Coaches",
+    priceNote: "Only For Kayapalat certified Coaches",
     label: "COACH SQUAD",
     character: Zap,
     benefits: [
-      "Everything included in regular Membership",
+      "Everything included in regular Membership with yearly access",
       "Motivation and accountability to keep showing up",
       "Access to 4 exclusive Charter Member meetings",
       "Special recognition across Purple Clubs anywhere in India",
@@ -113,46 +124,29 @@ export default function CityLaunchSection({ session }) {
         <div className="relative mx-auto w-340">
           {/* Header */}
           <header className="mb-8 max-w-4xl sm:mb-10 lg:mb-7">
-            <div className="mb-4 w-fit border-b py-1 text-[10px] font-semibold uppercase tracking-[0.02em] text-black sm:text-xs">
-              Come as you are. Come alive.
+            <div className="mb-4 w-fit border-b py-1 text-[16px] font-semibold uppercase tracking-[0.02em] text-black sm:text-xs">
+              Historic Opportunity
             </div>
 
             <h2 className="max-w-2xl text-4xl font-bold leading-[0.94] sm:text-5xl text-black">
-              Something wonderful is coming to{" "}
-              <span className="relative inline-block text-[#6b3fa0]">
-                your city.
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 300 16"
-                  className="absolute -bottom-2 left-0 w-full"
-                  fill="none"
-                >
-                  <path
-                    d="M4 10C65 1 211 1 295 7"
-                    stroke="#d4ff3f"
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                  />
-                </svg>
+             Join a movement that elevates your life and {" "}
+              <span className=" text-[#6b3fa0]">
+                the lives of those around you.
+               
               </span>
             </h2>
 
-            <p className="mt-5 max-w-2xl text-sm leading-relaxed text-black/80 sm:text-base lg:mt-4">
-              Purple Club is launching in three cities. You
-              could be part of bringing it to life.
-            </p>
+            <p className="mt-5 max-w-2xl text-xl text-black/80 sm:text-lg lg:mt-4">
+             Join India’s first multi-city active lifestyle movement as a <strong>'Founding Member'</strong>, or as the <strong>'Founding Coach'</strong> who brings it to your city.
 
-            <div className="mt-4 flex items-start gap-3 text-sm font-semibold sm:items-center">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/10 text-[#020202]">
-                <UserPlus size={19} />
-              </span>
-              <p className="max-w-xl leading-relaxed text-black">
-                Join the founding community and help make Purple Club a
-                reality in your city.
-              </p>
-            </div>
+
+
+
+
+
+            </p>
           </header>
-<GallerySection />
+{/* <GallerySection /> */}
           {/* Opportunity cards */}
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-7">
             {opportunities.map((item) => {
@@ -228,15 +222,75 @@ export default function CityLaunchSection({ session }) {
               );
             })}
           </div>
+  <section className=" text-black pt-24 pb-12 px-6 md:px-12 lg:px-4">
+      <div className="max-w-[1400px] mx-auto">
 
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-4 mb-12">
+          <div>
+            <p className="text-xs tracking-[0.35em] uppercase mb-5 font-semibold">
+              <span className="inline-block w-8 h-px bg-black mr-3 align-middle" />
+              Our Expansion
+            </p>
+
+            <h2 className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.05]">
+              Up Coming 
+              <span className="font-light italic">Cities.</span>
+            </h2>
+          </div>
+
+          <p className="text-sm md:text-base text-black/60 max-w-sm leading-relaxed">
+            We're growing our presence and getting closer to you.
+            New cities, new opportunities, and the same commitment
+            to excellence.
+          </p>
+        </div>
+
+        {/* Cities */}
+        <div className="border-t border-black">
+          {cities.map((city, index) => (
+            <motion.div
+              key={city}
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: index * 0.08 }}
+              className="group border-b border-black/20 py-7 md:py-9 flex items-center justify-between gap-4 cursor-default"
+            >
+              <div className="flex items-center gap-6 md:gap-12">
+                <span className="text-xs text-black/40 font-medium">
+                  0{index + 1}
+                </span>
+
+                <h3 className="text-2xl md:text-4xl lg:text-5xl font-semibold tracking-tight transition-transform duration-300 group-hover:translate-x-3">
+                  {city}
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="hidden sm:block text-[10px] tracking-[0.2em] uppercase text-black/40">
+                  Upcoming
+                </span>
+
+                <div className="w-10 h-10 md:w-12 md:h-12 rounded-full border border-black/20 flex items-center justify-center transition-all duration-300 group-hover:bg-black group-hover:text-white">
+                  <ArrowUpRight size={20} />
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+
+      </div>
+    </section>
           {/* Notification CTA */}
-          <div className="mt-10 flex flex-col items-center justify-between gap-5 border-t border-white/20 pt-7 text-center sm:flex-row sm:text-left lg:mt-8 lg:pt-6">
+          <div className="mt-0 flex flex-col items-center justify-between gap-5 border-t border-white/20 pt-7 text-center sm:flex-row sm:text-left lg:mt-8 lg:pt-6">
             <div>
               <p className="text-lg font-bold tracking-tight sm:text-xl text-black">
-               Not Launched in Your City? No Problem
+               Cant find your city no problem - Lead the movement in your city, 
               </p>
               <p className="mt-1 text-sm text-[#6b3fa0]">
-                Your city. Your people. Your next chapter.
+                Be part of founding charter of your city.
               </p>
             </div>
 
@@ -301,40 +355,7 @@ export default function CityLaunchSection({ session }) {
                 </p>
               </div>
 
-              {/* City launches */}
-              <div className="mt-4 sm:mt-5">
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#6a3f9e]">
-                  Cities launching soon
-                </p>
-
-                <div className="grid grid-cols-3 gap-2">
-                  {CITY_LAUNCHES.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-center gap-2 rounded-xl border border-[#ECE6F3] bg-[#F7F3FB] px-2 py-2 text-center sm:justify-start sm:px-3 sm:text-left"
-                    >
-                      {/* Icon hidden on mobile */}
-                      <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EDE5F5] text-[#6b3fa0] sm:flex">
-                        <MapPin size={16} />
-                      </span>
-
-                      <div className="min-w-0">
-                        <h3 className="truncate text-xs font-bold text-[#24112f] sm:text-sm">
-                          {item.city}
-                        </h3>
-                        <p className="mt-0.5 flex items-center justify-center gap-1 text-[10px] text-[#756b7d] sm:justify-start sm:text-[11px]">
-                          <CalendarDays
-                            size={11}
-                            className="hidden shrink-0 text-[#6b3fa0] sm:block"
-                          />
-                          <span className="sm:hidden">{item.shortDate}</span>
-                          <span className="hidden sm:inline">{item.date}</span>
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+        
 
               {/* Plans */}
               <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-4">
@@ -360,13 +381,6 @@ export default function CityLaunchSection({ session }) {
                         </span>
                       )}
 
-                      <div className="hidden h-11 w-11 items-center justify-center rounded-xl bg-[#EDE5F5] text-[#6b3fa0] sm:flex">
-                        <Icon size={22} />
-                      </div>
-
-                      <span className="mt-4 hidden rounded-full bg-[#EDE5F5] px-2.5 py-1 text-[9px] font-bold tracking-wider text-[#6b3fa0] sm:inline-flex">
-                        {plan.label}
-                      </span>
 
                       <h3 className="pr-5 text-sm font-bold leading-tight sm:mt-3 sm:pr-0 sm:text-lg">
                         {plan.title}
