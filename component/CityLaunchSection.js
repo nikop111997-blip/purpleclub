@@ -30,6 +30,7 @@ const cities = [
 import NotifyCityModal from "./NotifyCityModal";
 import MembershipButton from "@/component/MembershipButton";
 import GallerySection from "./GallerySection";
+import AuthModal from "./AuthModal";
 
 const opportunities = [
   {
@@ -99,6 +100,7 @@ const PLANS = [
 ];
 
 export default function CityLaunchSection({ session }) {
+  const [authOpen, setAuthOpen] = useState(false);
   const [showNotifyForm, setShowNotifyForm] = useState(false);
   const [showPlanSelector, setShowPlanSelector] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState(
@@ -124,20 +126,20 @@ export default function CityLaunchSection({ session }) {
         <div className="relative mx-auto w-340">
           {/* Header */}
           <header className="mb-8 max-w-4xl sm:mb-10 lg:mb-7">
-            <div className="mb-4 w-fit border-b py-1 text-[16px] font-semibold uppercase tracking-[0.02em] text-black sm:text-xs">
+            <div className="mb-4 w-fit border-b py-1 text-[24px] font-semibold uppercase tracking-[0.02em] sm:text-5xl text-[#6b3fa0]">
               Historic Opportunity
             </div>
 
-            <h2 className="max-w-2xl text-4xl font-bold leading-[0.94] sm:text-5xl text-black">
+            <h2 className=" text-4xl leading-[0.94] sm:text-4xl text-black">
              Join a movement that elevates your life and {" "}
-              <span className=" text-[#6b3fa0]">
+              <span className=" ">
                 the lives of those around you.
                
               </span>
             </h2>
 
             <p className="mt-5 max-w-2xl text-xl text-black/80 sm:text-lg lg:mt-4">
-             Join India’s first multi-city active lifestyle movement as a <strong>'Founding Member'</strong>, or as the <strong>'Founding Coach'</strong> who brings it to your city.
+             Join India’s multi-city active lifestyle movement as a <strong>'Founding Member'</strong>, or as the <strong>'Founding Coach'</strong> who brings it to your city.
 
 
 
@@ -233,10 +235,10 @@ export default function CityLaunchSection({ session }) {
               Our Expansion
             </p>
 
-            <h2 className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.05]">
+            <h3 className="text-4xl md:text-6xl lg:text-6xl font-bold tracking-tight leading-[1.05]">
               Up Coming 
               <span className="font-light italic">Cities.</span>
-            </h2>
+            </h3>
           </div>
 
           <p className="text-sm md:text-base text-black/60 max-w-sm leading-relaxed">
@@ -249,8 +251,9 @@ export default function CityLaunchSection({ session }) {
         {/* Cities */}
         <div className="border-t border-black">
           {cities.map((city, index) => (
-            <motion.div
+            <motion.a
               key={city}
+              href={`/cities/${city.toLowerCase().replace(/\s+/g, "-")}`}
               initial={{ opacity: 0, y: 25 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -276,7 +279,7 @@ export default function CityLaunchSection({ session }) {
                   <ArrowUpRight size={20} />
                 </div>
               </div>
-            </motion.div>
+            </motion.a>
           ))}
         </div>
 
@@ -295,17 +298,14 @@ export default function CityLaunchSection({ session }) {
             </div>
 
             <button
-              type="button"
-              onClick={() => setShowNotifyForm(true)}
-              className="group inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-3 rounded-full bg-[#6b3fa0] px-6 py-3 text-sm font-bold text-[#fff] transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"
-            >
-              <BellRing size={18} />
-              Notify Me When Purple Arrives
-              <ArrowRight
-                size={18}
-                className="transition-transform group-hover:translate-x-1"
-              />
-            </button>
+  type="button"
+  onClick={() => (session?.user ? setAuthOpen(true) : setAuthOpen(true))}
+  className="group inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-3 rounded-full bg-[#6b3fa0] px-6 py-3 text-sm font-bold text-[#fff] transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"   // your classes unchanged
+>
+  <BellRing size={18} />
+  Notify Me When Purple Arrives
+  <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+</button>
           </div>
         </div>
       </section>
@@ -315,7 +315,15 @@ export default function CityLaunchSection({ session }) {
         isOpen={showNotifyForm}
         onClose={closeNotifyForm}
       />
-
+<AuthModal
+  open={authOpen}
+  onClose={() => setAuthOpen(false)}
+  session={session}
+  resumeKey="notify-purple"
+  subtitle="Login to get notified when Purple arrives."
+  welcomeText="Taking you back to your notification..."
+  onResume={() => setShowNotifyForm(true)}
+/>
       {/* Membership plan selector */}
       {showPlanSelector && (
         <div

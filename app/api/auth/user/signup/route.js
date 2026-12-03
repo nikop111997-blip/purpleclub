@@ -21,12 +21,13 @@ export async function POST(request) {
     const name = body.name?.trim();
     const mobile = body.mobile?.replace(/\D/g, "");
     const password = body.password;
+    const city = body.city?.trim();
 
-    if (!name || !mobile || !password) {
+    if (!name || !mobile || !password || !city) {
       return NextResponse.json(
         {
           success: false,
-          message: "Name, mobile and password are required",
+          message: "Name, mobile, password and city are required",
         },
         { status: 400 }
       );
@@ -75,8 +76,9 @@ export async function POST(request) {
     const member = {
       name,
       mobile,
+      city,
       password: hashedPassword,
-
+      isFreePassUsed: false,
       isActive: true,
 
       referralCode: generateReferralCode(),

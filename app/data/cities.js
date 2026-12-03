@@ -2,8 +2,6 @@
 // Google Form: open the form > Send > "<>" tab > copy the src="..." URL (it ends in ?embedded=true)
 export const FORM_URL =
   "https://docs.google.com/forms/d/e/REPLACE_WITH_YOUR_FORM_ID/viewform?embedded=true";
-
-// Put the three city photos in /public/images using these names (or change them here)
 export const CITIES = [
   {
     slug: "kota",
@@ -34,5 +32,35 @@ export const CITIES = [
     cardText: "Our January run closes in Delhi. Come and join us.",
     about:
       "The Purple Club launches in Delhi on 10 January 2027. Venue, timings and how to join will be shared on this page soon.",
+  },
+  {
+    slug: "prayagraj",
+    name: "Prayagraj",
+    date: "Coming Soon",
+    longDate: "Coming Soon",
+    image: "/pr.png",
+    cardText: "The Purple Club is coming to Prayagraj. Stay tuned.",
+    about:
+      "The Purple Club is coming to Prayagraj. Venue, launch date, timings and how to join will be shared on this page soon.",
+  },
+  {
+    slug: "varanasi",
+    name: "Varanasi",
+    date: "Coming Soon",
+    longDate: "Coming Soon",
+    image: "/va.png",
+    cardText: "The Purple Club is coming to Varanasi. Stay tuned.",
+    about:
+      "The Purple Club is coming to Varanasi. Venue, launch date, timings and how to join will be shared on this page soon.",
+  },
+  {
+    slug: "mumbai",
+    name: "Mumbai",
+    date: "Coming Soon",
+    longDate: "Coming Soon",
+    image: "/mu.png",
+    cardText: "The Purple Club is coming to Mumbai. Stay tuned.",
+    about:
+      "The Purple Club is coming to Mumbai. Venue, launch date, timings and how to join will be shared on this page soon.",
   },
 ];

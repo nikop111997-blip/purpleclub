@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, Dumbbell, Heart, Users } from "lucide-react";
+import MembershipButton from "../MembershipButton";
 
 const features = [
   {
@@ -30,7 +31,7 @@ const features = [
   },
 ];
 
-export default function AboutSection({ name }) {
+export default function AboutSection({ name, session }) {
   return (
     <section className="bg-[#5c3f9e] px-5 py-16 text-white sm:px-8 lg:px-12 lg:py-32">
       <div className="mx-auto max-w-[1400px]">
@@ -46,7 +47,7 @@ export default function AboutSection({ name }) {
             Welcome to the Purple Club 
             <br className="hidden sm:block" />
             <span className="text-[#d4ff3f]">
-             {" "} of {name} city.
+             {" "} {name}.
             </span>
           </h2>
 
@@ -119,11 +120,7 @@ export default function AboutSection({ name }) {
             Discover everything Purple Club has to offer in {name}.
           </p>
 
-          <button
-            className="inline-flex gap-1 items-center justify-center rounded-full border border-gray-600 bg-[#d4ff3f] px-5 py-2.5 text-sm font-semibold text-black shadow-sm transition-colors hover:bg-[#b8e02a] sm:px-8 sm:py-3.5 sm:text-[15px]"
-          >
-            Join the {name} Purple Club <ArrowRight size={14}/>
-          </button>
+          <MembershipButton session={session} className="sm:px-8 sm:py-3.5 sm:text-[15px] bg-[#060800] text-black hover:text-white" />
 
         </div>
 
