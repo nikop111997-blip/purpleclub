@@ -57,7 +57,7 @@ const CONFETTI = [
 ];
 
 // =========================================
-// SMALL UI PIECES
+// SMALL UI PIECES (module level so they never remount)
 // =========================================
 
 function Header({ icon: Icon, title, subtitle, sticker, confetti = false }) {
@@ -541,7 +541,8 @@ export default function AuthModal({
     setLoading(true);
 
     try {
-      const response = await fetch("/api/user/signup", {
+      // 1. Create the account (same endpoint as MembershipButton)
+      const response = await fetch("/api/auth/user/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -562,6 +563,7 @@ export default function AuthModal({
         return;
       }
 
+      // 2. Log the new member in right away
       const result = await signIn("user-credentials", {
         mobile: signup.mobile,
         password: signup.password,
@@ -569,6 +571,7 @@ export default function AuthModal({
       });
 
       if (result?.error || result?.ok === false) {
+        // Account exists, only the auto-login failed
         setLogin({ mobile: signup.mobile, password: "" });
         setNotice("Account created! Login to continue.");
         setView("login");
@@ -576,6 +579,7 @@ export default function AuthModal({
         return;
       }
 
+      // 3. Celebrate, then reload so the session reaches the page
       saveResumeFlag();
       setFreePass(data.freePass || null);
       setView("welcome");
@@ -994,7 +998,7 @@ export default function AuthModal({
           </>
         )}
 
-        {/* =================== WELCOME =================== */}
+        {/* =================== WELCOME (after signup) =================== */}
 
         {view === "welcome" && (
           <>

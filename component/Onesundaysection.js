@@ -16,9 +16,12 @@ import Image from "next/image";
 import MembershipButton from "./MembershipButton";
 
 const CITY_LAUNCHES = [
-  { id: "kota", city: "Kota", date: "03 Jan 2027", shortDate: "03 Jan" },
-  { id: "hyderabad", city: "Hyderabad", date: "07 Jan 2027", shortDate: "07 Jan" },
-  { id: "delhi", city: "Delhi", date: "10 Jan 2027", shortDate: "10 Jan" },
+  { id: "kota", city: "Kota", date: "Soon", shortDate: "soon" },
+  { id: "hyderabad", city: "Hyderabad", date: "Soon", shortDate:"soon" },
+  { id: "delhi", city: "Delhi", date: "Soon", shortDate: "soon" },
+  { id: "varanasi", city: "Varanasi", date: "Soon", shortDate: "soon" },
+  { id: "mumbai", city: "Mumbai", date: "Soon", shortDate: "soon" },
+  { id: "pryagraj", city: "Prayagraj", date: "Soon", shortDate: "soon" },
 ];
 
 const plans = [
@@ -489,13 +492,13 @@ export default function OneSundaySection({ session }) {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.55, ease: "easeOut" }}
-          className="mx-auto mt-8 max-w-2xl sm:mt-10"
+          className="mx-auto mt-8 max-w-4xl sm:mt-10"
         >
           <p className="mb-3 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-[#d4ff3f] sm:text-xs">
             Cities launching soon
           </p>
 
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-3">
             {CITY_LAUNCHES.map((item) => (
               <div
                 key={item.id}
