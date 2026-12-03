@@ -162,7 +162,7 @@ export default function LaunchingSoonSection() {
                     {/* Tags */}
                     <div className="flex flex-1 flex-wrap items-center gap-2.5 pl-16 md:pl-0">
                       <Tag>Launching Soon</Tag>
-                      <Tag>Chance to Become Charter Member</Tag>
+                      <Tag>Chance to Become Charter Coach/Member</Tag>
                     </div>
 
                     {/* Arrow */}
