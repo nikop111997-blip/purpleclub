@@ -74,7 +74,7 @@ export async function GET(_request, { params }) {
             id: { $toString: "$member._id" },
             name: "$member.name",
             city: { $ifNull: ["$member.city", "$member.profile.city"] },
-            photo: "$member.profile.photo",
+            photo: "$member.image",
             plan: "$plan",
             startDate: "$startDate",
           },

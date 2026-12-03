@@ -225,11 +225,11 @@ function PasswordStrength({ password }) {
 // =========================================
 
 export default function MembershipButton({
-  planId = "charter-membership",
-  planName = "Charter Membership",
+  planId = "charter-coach",
+  planName = "Charter Coach",
   price = 14999,
   priceLabel = "₹14,999",
-  priceNote = "Charter membership",
+  priceNote = "Charter coach",
   buttonText = "Get Membership",
   className = "",
   session,

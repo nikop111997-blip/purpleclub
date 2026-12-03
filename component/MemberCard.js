@@ -114,7 +114,7 @@ function PhotoFrame({ photo, name, next, initials }) {
           src={photo}
           alt={name}
           crossOrigin="anonymous"
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover object-bottom"
         />
       ) : (
         <div className="grid h-full w-full place-items-center bg-[#7a2fd0] font-sans text-[200px] font-extrabold">
