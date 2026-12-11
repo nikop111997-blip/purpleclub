@@ -177,7 +177,7 @@ export default function ProofSection({ session }) {
          <div className="relative w-full md:w-2/3 aspect-video md:aspect-auto md:min-h-[520px] bg-black overflow-hidden group">
   <iframe
     id="purple-club-video"
-    src={`https://www.youtube-nocookie.com/embed/${YT_ID}?autoplay=1&mute=0&loop=1&playlist=${YT_ID}&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1`}
+    src={`https://www.youtube-nocookie.com/embed/${YT_ID}?&mute=0&loop=1&playlist=${YT_ID}&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1`}
     title="Purple Club"
     allow="autoplay; encrypted-media; picture-in-picture"
     allowFullScreen
