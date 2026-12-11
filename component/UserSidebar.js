@@ -147,7 +147,7 @@ const visibleMenuItems =
 
   async function handleLogout() {
     await signOut({
-      callbackUrl: "/auth?mode=login",
+      callbackUrl: "/",
     });
   }
 

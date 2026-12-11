@@ -1,11 +1,24 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const display = bricolage.className;
 
 /* ------------------------------------------------------------------ */
 /*  Edit these two lines with your real contact details                */
 /* ------------------------------------------------------------------ */
-const CONTACT_PHONE = "+91 98765 43210";
+const CONTACT_PHONE = "+91 8829955576";
 const CONTACT_EMAIL = "hello@purpleclub.com";
 
 const FAQS = [
@@ -105,7 +118,7 @@ function HostAvatar({ size = "h-9 w-9" }) {
 function ContactButtons({ compact = false }) {
   const base =
     "inline-flex items-center gap-2 rounded-full font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6b3fa0] focus-visible:ring-offset-2";
-  const size = compact ? "px-3.5 py-2 text-xs" : "px-4 py-2.5 text-sm";
+  const size = compact ? "px-8 py-4 text-xs" : "px-8 py-4 text-sm";
   return (
     <div className="flex flex-wrap gap-2">
       <a href={phoneHref} className={`${base} ${size} bg-[#6b3fa0] text-white hover:bg-[#57308a]`}>
@@ -130,7 +143,7 @@ function HostBubble({ children, label = "Your host" }) {
     <div className="faq-pop-in flex items-end gap-2.5">
       <HostAvatar />
       <div className="max-w-[88%]">
-        <p className="mb-1 ml-1 text-[11px] font-semibold text-[#82758d]">{label}</p>
+        <p className="mb-1 ml-1 text-[11px] font-semibold text-[#ffffff]">{label}</p>
         <div className="rounded-2xl rounded-bl-md border border-[#eee8f4] bg-white px-4 py-3.5 text-sm leading-6 text-[#3b3046] shadow-[0_4px_16px_rgba(40,20,60,.05)]">
           {children}
         </div>
@@ -242,10 +255,7 @@ export default function FaqSection({ session }) {
           -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
                   mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
         }
-        .faq-dots {
-          background-image: radial-gradient(#e7dff1 1px, transparent 1px);
-          background-size: 18px 18px;
-        }
+        
         @media (prefers-reduced-motion: reduce) {
           .faq-pop-in, .faq-chip-in, .faq-typing-dot { animation: none !important; }
         }
@@ -254,13 +264,12 @@ export default function FaqSection({ session }) {
       {/* ============================ FAQ ============================ */}
       <section
         id="faq"
-        className="relative overflow-hidden bg-[#d4ff3f] px-4 py-16 text-[#21172b] sm:px-6 sm:py-20 lg:px-8 lg:py-24"
+        className={`${dmSans.className} relative overflow-hidden bg-[#d4ff3f] px-4 py-16 text-[#21172b] sm:px-6 sm:py-20 lg:px-8 lg:py-24`}
       >
-
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           {/* ------------------------ Intro ------------------------ */}
           <div className="mx-auto w-full max-w-xl lg:mx-0">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-[#6b3fa0]/10 px-3.5 py-1.5 text-xs font-semibold text-[#6b3fa0]">
+            <div className="mb-5 inline-flex items-center gap-2 border-b  px-3.5 py-1.5 text-xs font-semibold text-[#6b3fa0]">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#6b3fa0] opacity-50" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[#6b3fa0]" />
@@ -268,12 +277,14 @@ export default function FaqSection({ session }) {
               Your Purple Club guide
             </div>
 
-            <h2 className="max-w-lg text-4xl leading-[1.03] tracking-[-.045em] sm:text-5xl">
+            <h2
+              className={`${display} max-w-xl text-5xl font-extrabold leading-[0.95] tracking-[-.045em] sm:text-6xl`}
+            >
               Curious about
               <span className="mt-1 block text-[#6b3fa0]">your first Sunday?</span>
             </h2>
 
-            <p className="mt-5 max-w-md text-base leading-7 text-[#4b4256] sm:text-lg">
+            <p className="mt-5 max-w-md text-base font-semibold leading-7 text-[#4b4256] sm:text-lg">
               New experiences bring a few questions. Chat with your Sunday host,
               get quick answers, and feel good about showing up.
             </p>
@@ -282,16 +293,18 @@ export default function FaqSection({ session }) {
               {["Come as you are", "No pressure", "Good people"].map((item) => (
                 <span
                   key={item}
-                  className="rounded border border-[#d4ff3f]/30 bg-[#d4ff3f]/10 px-3.5 py-2 text-xs font-semibold text-[#554667]"
+                  className="rounded-full border border-[#6b3fa0]/20 bg-pink-500 px-3.5 py-1.5 text-xs font-semibold text-[#f8f9f8]"
                 >
-                  <span className="mr-1.5 text-[#6b3fa0]">✦</span>
+                  <span className="mr-1.5 text-[#101011]">✦</span>
                   {item}
                 </span>
               ))}
             </div>
 
-            <div className="mt-9 hidden max-w-md rounded-2xl border border-[#6b3fa0]/15 bg-white/60 p-4 backdrop-blur lg:block">
-              <p className="mb-3 text-sm font-semibold text-[#3b3046]">Prefer to talk to a person?</p>
+            <div className="mt-12 hidden max-w-md  backdrop-blur lg:block">
+              <p className={`${display} mb-6 text-base sm:text-2xl font-bold tracking-tight text-[#3b3046]`}>
+                Prefer to talk to a person?
+              </p>
               <ContactButtons compact />
             </div>
           </div>
@@ -300,8 +313,7 @@ export default function FaqSection({ session }) {
           <div className="mx-auto w-full min-w-0 max-w-xl">
             <div className="overflow-hidden">
               {/* Header */}
-              <div className="relative overflow-hidden bg-[#6b3fa0] border border-[#6b3fa0] rounded-t px-5 py-4 text-white sm:px-6">
-              
+              <div className="relative overflow-hidden rounded-t-2xl border border-[#6b3fa0] bg-[#6b3fa0] px-5 py-4 text-white sm:px-6">
                 <div className="relative flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="relative">
@@ -309,18 +321,19 @@ export default function FaqSection({ session }) {
                       <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#6b3fa0] bg-[#d4ff3f]" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="truncate font-bold tracking-tight">Purple Club host</h3>
+                      <h3 className={`${display} truncate text-lg font-extrabold tracking-tight`}>
+                        Purple Club host
+                      </h3>
                       <p className="mt-0.5 truncate text-xs text-white/75">Online · here to help you feel at home</p>
                     </div>
                   </div>
-                 
                 </div>
               </div>
 
               {/* Conversation */}
               <div
                 ref={scrollRef}
-                className="faq-chat-scroll faq-dots h-[380px] overflow-y-auto bg-[#d4ff3f] border border-gray-300 px-4 py-5 sm:h-[420px] sm:px-6 sm:py-6"
+                className="faq-chat-scroll faq-dots h-[380px] overflow-y-auto bg-pink-600/80 border border-gray-300 bg-[#d4ff3f] px-4 py-5 sm:h-[420px] sm:px-6 sm:py-6"
                 aria-live="polite"
               >
                 <div className="mb-5 text-center">
@@ -346,7 +359,7 @@ export default function FaqSection({ session }) {
                             <div className="rounded-2xl rounded-br-md bg-[#6b3fa0] px-4 py-3 text-sm leading-6 text-white shadow-sm">
                               {message.question}
                             </div>
-                            <p className="mt-1 text-right text-[10px] text-[#9b91a5]">You · Sent</p>
+                            <p className="mt-1 text-right text-[10px] text-[#ffffff]">You · Sent</p>
                           </div>
                         </div>
 
@@ -355,7 +368,7 @@ export default function FaqSection({ session }) {
                           <div className="flex items-end gap-2.5">
                             <HostAvatar />
                             <div>
-                              <p className="mb-1 ml-1 text-[11px] font-semibold text-[#82758d]">Your host is typing</p>
+                              <p className="mb-1 ml-1 text-[11px] font-semibold text-[#ffffff]">Your host is typing</p>
                               <div
                                 role="status"
                                 aria-label="Purple Club host is typing"
@@ -392,7 +405,7 @@ export default function FaqSection({ session }) {
               </div>
 
               {/* Suggestions + input */}
-              <form onSubmit={sendCustomQuestion} className="border-t rounded-b border-[#eee8f4] bg-white pb-3.5 pt-3 sm:pb-4 px-4">
+              <form onSubmit={sendCustomQuestion} className="rounded-b-2xl border-t border-[#eee8f4] bg-white px-4 pb-3.5 pt-3 sm:pb-4">
                 {/* Rail header */}
                 <div className="mb-2 flex items-center justify-between px-4 sm:px-5">
                   <p className="text-xs font-semibold text-[#6f6279]" aria-live="polite">
@@ -511,16 +524,18 @@ export default function FaqSection({ session }) {
       {/* ======================= Final invitation ======================= */}
       <section
         id="book"
-        className="relative overflow-hidden bg-[#6b3fa0] px-5 py-20 text-center text-white sm:px-8 sm:py-24 lg:py-28"
+        className={`${dmSans.className} relative overflow-hidden bg-[#6b3fa0] px-5 py-20 text-center text-white sm:px-8 sm:py-24 lg:py-28`}
       >
         <div className="pointer-events-none absolute -left-24 top-1/2 h-72 w-72 -translate-y-1/2 rounded-full border-[36px] border-white/[0.05]" />
         <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#d4ff3f]/10 blur-3xl" />
 
-        <div className="relative mx-auto flex max-w-3xl flex-col items-center">
-          <p className="mb-5 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold tracking-wide text-[#d4ff3f]">
+        <div className="relative mx-auto flex max-w-5xl flex-col items-center">
+          <p className="mb-5 border-b px-4 py-2 text-xs font-semibold tracking-wide text-[#d4ff3f]">
             Your next chapter starts here
           </p>
-          <h2 className="text-4xl font-bold leading-[1.04] tracking-tight sm:text-6xl lg:text-7xl">
+          <h2
+            className={`${display} text-5xl font-extrabold leading-[0.92] tracking-[-0.05em] sm:text-7xl lg:text-8xl`}
+          >
             Ready to come alive?
           </h2>
           <p className="mt-6 max-w-xl text-base leading-7 text-white/85 sm:text-xl">
@@ -529,7 +544,7 @@ export default function FaqSection({ session }) {
           </p>
           <a
             href={session ? "/dashboard" : "/#membership"}
-            className="mt-9 inline-flex items-center justify-center rounded-full bg-[#d4ff3f] px-8 py-3.5 text-base font-semibold text-[#17131c] transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:text-lg"
+            className="mt-9 inline-flex items-center justify-center rounded-full bg-[#d4ff3f] px-8 py-3.5 text-base font-bold text-[#17131c] transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:text-lg"
           >
             Book your free purple experience <span className="ml-3 text-xl" aria-hidden="true">↗</span>
           </a>
@@ -545,7 +560,7 @@ export default function FaqSection({ session }) {
             href="https://chat.whatsapp.com/your-community-link"
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-6 text-base font-medium underline decoration-[#d4ff3f] decoration-2 underline-offset-4 transition hover:text-[#d4ff3f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:text-lg"
+            className={`${display} mt-6 text-lg font-semibold underline decoration-[#d4ff3f] decoration-2 underline-offset-4 transition hover:text-[#d4ff3f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:text-xl`}
           >
             Join the Purple WhatsApp community
           </a>

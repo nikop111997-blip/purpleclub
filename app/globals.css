@@ -124,3 +124,20 @@ body {
     background-position: center;
   }
 }
+@keyframes pop {
+  0%   { transform: translateY(0) scale(1); }
+  40%  { transform: translateY(-0.18em) scale(1.35); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+/* Sakura animation layer */
+canvas {
+  pointer-events: none !important;
+  z-index: 50 !important;
+}
+
+/* Keep the effect subtle */
+body {
+  position: relative;
+  overflow-x: hidden;
+}

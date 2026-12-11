@@ -2,22 +2,37 @@
 
 import { useCallback, useState } from "react";
 import { motion } from "framer-motion";
+import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
 
 import {
   ArrowRight,
   HeartHandshake,
   Users,
-  UserPlus,
   MoveUpRight,
   BellRing,
   Crown,
   Zap,
   X,
   Check,
-  MapPin,
   ArrowUpRight,
-  CalendarDays,
 } from "lucide-react";
+
+import NotifyCityModal from "./NotifyCityModal";
+import MembershipButton from "@/component/MembershipButton";
+import AuthModal from "./AuthModal";
+
+// Fonts (must be called at module scope)
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const display = bricolage.className;
 
 const cities = [
   "Kota",
@@ -27,10 +42,6 @@ const cities = [
   "Prayagraj",
   "Mumbai",
 ];
-import NotifyCityModal from "./NotifyCityModal";
-import MembershipButton from "@/component/MembershipButton";
-import GallerySection from "./GallerySection";
-import AuthModal from "./AuthModal";
 
 const opportunities = [
   {
@@ -42,8 +53,16 @@ const opportunities = [
     button: "Become a Founding Member",
     label: "FOUNDING COMMUNITY",
     number: "01",
-    background: "#fff",
-    accent: "#6b3fa0",
+    bg: "#d90d7d",
+    fg: "#fff",
+    muted: "#fff",
+    sticker: "#ccff00",
+    chip: "#ccff00",
+    chipText: "#000",
+    btnBg: "#ccff00",
+    btnText: "#000",
+    stroke: "#6b3fa0",
+    tilt: "md:-rotate-[1.5deg]",
   },
   {
     id: "coach",
@@ -54,15 +73,17 @@ const opportunities = [
     button: "Become a Charter Coach",
     label: "LEAD THE MOVEMENT",
     number: "02",
-    background: "#fff",
-    accent: "#6b3fa0",
+    bg: "#6b3fa0",
+    fg: "#ffffff",
+    muted: "rgba(255,255,255,0.8)",
+    sticker: "#ccff00",
+    chip: "#ccff00",
+    chipText: "#14051f",
+    btnBg: "#ccff00",
+    btnText: "#14051f",
+    stroke: "#ccff00",
+    tilt: "md:rotate-[1.5deg]",
   },
-];
-
-const CITY_LAUNCHES = [
-  { id: "kota", city: "Kota", date: "03 Jan 2027", shortDate: "03 Jan" },
-  { id: "hyderabad", city: "Hyderabad", date: "07 Jan 2027", shortDate: "07 Jan" },
-  { id: "delhi", city: "Delhi", date: "10 Jan 2027", shortDate: "10 Jan" },
 ];
 
 const PLANS = [
@@ -103,9 +124,7 @@ export default function CityLaunchSection({ session }) {
   const [authOpen, setAuthOpen] = useState(false);
   const [showNotifyForm, setShowNotifyForm] = useState(false);
   const [showPlanSelector, setShowPlanSelector] = useState(false);
-  const [selectedPlanId, setSelectedPlanId] = useState(
-    "charter-membership"
-  );
+  const [selectedPlanId, setSelectedPlanId] = useState("charter-membership");
 
   const closeNotifyForm = useCallback(() => {
     setShowNotifyForm(false);
@@ -116,85 +135,99 @@ export default function CityLaunchSection({ session }) {
     setShowPlanSelector(true);
   };
 
-  const selectedPlan = PLANS.find(
-    (plan) => plan.id === selectedPlanId
-  );
+  const selectedPlan = PLANS.find((plan) => plan.id === selectedPlanId);
 
   return (
     <>
-      <section className="relative isolate flex min-h-screen items-center overflow-hidden border-y border-dashed bg-[#ccff00] px-4 py-20 font-sans text-white ">
+      <section
+        className={`${dmSans.className} relative isolate flex min-h-screen items-center overflow-hidden border-y border-dashed bg-[#ccff00] px-4 py-20 text-white`}
+      >
         <div className="relative mx-auto w-340">
           {/* Header */}
-          <header className="mb-8 max-w-4xl sm:mb-10 lg:mb-7">
-            <div className="mb-4 w-fit border-b py-1 text-[24px] font-semibold uppercase tracking-[0.02em] sm:text-5xl text-[#6b3fa0]">
+          <header className="mb-8 max-w-7xl sm:mb-10 lg:mb-7">
+            <div
+              className={`${display} mb-8 w-fit  leading-12 py-1 text-[64px] font-bold tracking-[-0.03em] text-[#6b3fa0] sm:text-8xl`}
+            >
               Historic Opportunity
             </div>
 
-            <h2 className=" text-4xl leading-[0.94] sm:text-4xl text-black">
-             Join a movement that elevates your life and {" "}
-              <span className=" ">
-                the lives of those around you.
-               
-              </span>
-            </h2>
+            <h4
+              className={`${display} mt-4 mb-4 sm:mb-8 text-2xl sm:font-semibold leading-[0.94] tracking-[-0.02em] text-black sm:text-4xl`}
+            >
+              Join a movement that elevates your life and{" "}
+              <span>the lives of those around you.</span>
+            </h4>
 
-            <p className="mt-5 max-w-2xl text-xl text-black/80 sm:text-lg lg:mt-4">
-             Join India’s multi-city active lifestyle movement as a <strong>'Founding Member'</strong>, or as the <strong>'Founding Coach'</strong> who brings it to your city.
-
-
-
-
-
-
+            <p className="mt-4 max-w-2xl text-lg text-black/80 sm:text-lg lg:mt-4">
+              Join India’s multi-city active lifestyle movement as a{" "}
+              <strong>‘Founding Member’</strong>, or as the{" "}
+              <strong>‘Founding Coach’</strong> who brings it to your city.
             </p>
           </header>
-{/* <GallerySection /> */}
+
           {/* Opportunity cards */}
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-7">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-10">
             {opportunities.map((item) => {
               const Icon = item.icon;
 
               return (
                 <article
                   key={item.id}
-                  className="group relative bg-white/60 backdrop-blur-2xl flex min-h-[300px] flex-col overflow-hidden rounded-[28px] b p-5 text-[#24152e] transition duration-300 hover:-translate-y-1 sm:min-h-[320px] sm:p-7 lg:min-h-[280px] lg:p-6 xl:min-h-[300px]"
+                  className={`group relative flex min-h-[340px] flex-col overflow-hidden rounded-[32px] border-[3px] border-black p-6 shadow-[8px_8px_0_0_#000] transition-all duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:rotate-0 hover:shadow-[14px_14px_0_0_#000] motion-reduce:transition-none sm:p-8 ${item.tilt}`}
+                  style={{ backgroundColor: item.bg, color: item.fg }}
                 >
-                  <div className="relative z-10 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.13em]">
-                      PURPLE CLUB
-                    </span>
+               
 
-                    <span className="rounded-full border border-[#24152e]/25 px-3 py-1.5 text-[9px] font-bold tracking-[0.1em] sm:text-[10px]">
+                  {/* Top row */}
+                  <div className="relative z-10 flex items-start justify-between gap-3">
+                    <div
+                      className="flex h-14 w-14 -rotate-6 items-center justify-center rounded-2xl border-[3px] border-black shadow-[3px_3px_0_0_#000] transition-transform duration-200 group-hover:rotate-6 motion-reduce:transition-none"
+                      style={{ backgroundColor: item.sticker, color: "#14051f" }}
+                    >
+                      <Icon size={26} strokeWidth={2.4} />
+                    </div>
+
+                    <span
+                      className="rotate-3 rounded-full border-[3px] border-black px-3 py-1.5 text-[10px] font-extrabold tracking-[0.08em] shadow-[3px_3px_0_0_#000] sm:text-[11px]"
+                      style={{ backgroundColor: item.sticker, color: "#14051f" }}
+                    >
                       {item.label}
                     </span>
                   </div>
 
-                  <div className="relative z-10 mt-7 sm:mt-9 lg:mt-7">
+                  {/* Content */}
+                  <div className="relative z-10 mt-8">
                     <span
-                      className="inline-flex rounded-lg px-2.5 py-1 text-[10px] font-bold text-white"
-                      style={{ backgroundColor: item.accent }}
+                      className="inline-flex rounded-lg border-2 border-black px-2.5 py-1 text-[10px] font-extrabold"
+                      style={{ backgroundColor: item.chip, color: item.chipText }}
                     >
-                      THE NEXT CHAPTER · {item.number}
+                      Purple Club · {item.number}
                     </span>
 
-                    <h2 className="mt-3 max-w-[75%] text-3xl font-bold leading-[0.96] tracking-[-0.02em]">
+                    <h2
+                      className={`${display} mt-4 max-w-[85%] text-4xl font-extrabold leading-[0.92] tracking-[-0.035em] sm:text-5xl`}
+                    >
                       {item.title}
                       {item.id === "coach" && (
                         <span
-                          className="ml-1 inline-block align-top text-xl"
-                          style={{ color: item.accent }}
+                          className="ml-1 inline-block align-top text-2xl"
+                          style={{ color: item.chip }}
                         >
                           *
                         </span>
                       )}
                     </h2>
 
-                    <p className="mt-3 max-w-[80%] text-xs leading-relaxed text-[#24152e]/75 sm:text-base lg:max-w-[75%] lg:text-sm">
+                    <p
+                      className="mt-4 max-w-[80%] text-sm leading-relaxed sm:text-base"
+                      style={{ color: item.muted }}
+                    >
                       {item.description}
                     </p>
                   </div>
 
-                  <div className="relative z-10 mt-auto pt-6">
+                  {/* CTA */}
+                  <div className="relative z-10 mt-auto pt-8">
                     <button
                       type="button"
                       onClick={() =>
@@ -204,130 +237,128 @@ export default function CityLaunchSection({ session }) {
                             : "charter-membership"
                         )
                       }
-                      className="inline-flex min-h-12 w-full items-center justify-between gap-3 rounded-full border-2 border-[#6b3fa0] bg-[#6b3fa0] px-4 py-3 text-sm font-extrabold text-white transition duration-200 hover:bg-transparent hover:text-[#24152e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24152e] focus-visible:ring-offset-2"
+                      className="inline-flex min-h-14 w-full items-center justify-between gap-3 rounded-full border-[3px] border-black px-5 py-3 text-sm font-extrabold shadow-[4px_4px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000] active:translate-x-1 active:translate-y-1 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black/40 sm:text-base"
+                      style={{ backgroundColor: item.btnBg, color: item.btnText }}
                     >
                       {item.button}
-                      <MoveUpRight
-                        size={19}
-                        className="shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      />
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white text-black transition-transform duration-200 group-hover:rotate-45">
+                        <MoveUpRight size={16} strokeWidth={2.6} />
+                      </span>
                     </button>
                   </div>
-
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-24 right-7 text-5xl font-bold opacity-10"
-                  >
-                    {item.number}
-                  </span>
                 </article>
               );
             })}
           </div>
-  <section className=" text-black pt-24 pb-12 px-6 md:px-12 lg:px-4">
-      <div className="max-w-[1400px] mx-auto">
 
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-4 mb-12">
-          <div>
-            <p className="text-xs tracking-[0.35em] uppercase mb-5 font-semibold">
-              <span className="inline-block w-8 h-px bg-black mr-3 align-middle" />
-              Our Expansion
-            </p>
+          {/* Upcoming cities */}
+          <section className="px-6 pb-12 pt-36 text-black md:px-12 lg:px-4">
+            <div className="mx-auto max-w-[1400px]">
+              <div className="mb-12 flex flex-col justify-between gap-8 md:flex-row md:items-end">
+                <div>
+                  <p className="mb-5 text-xs font-semibold uppercase tracking-[0.35em]">
+                    <span className="mr-3 inline-block h-px w-8 bg-black align-middle" />
+                    Our Expansion
+                  </p>
 
-            <h3 className="text-4xl md:text-6xl lg:text-6xl font-bold tracking-tight leading-[1.05]">
-              Up Coming 
-              <span className="font-light italic">Cities.</span>
-            </h3>
-          </div>
-
-          <p className="text-sm md:text-base text-black/60 max-w-sm leading-relaxed">
-            We're growing our presence and getting closer to you.
-            New cities, new opportunities, and the same commitment
-            to excellence.
-          </p>
-        </div>
-
-        {/* Cities */}
-        <div className="border-t border-black">
-          {cities.map((city, index) => (
-            <motion.a
-              key={city}
-              href={`/cities/${city.toLowerCase().replace(/\s+/g, "-")}`}
-              initial={{ opacity: 0, y: 25 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: index * 0.08 }}
-              className="group border-b border-black/20 py-7 md:py-9 flex items-center justify-between gap-4 cursor-default"
-            >
-              <div className="flex items-center gap-6 md:gap-12">
-                <span className="text-xs text-black/40 font-medium">
-                  0{index + 1}
-                </span>
-
-                <h3 className="text-2xl md:text-4xl lg:text-5xl font-semibold tracking-tight transition-transform duration-300 group-hover:translate-x-3">
-                  {city}
-                </h3>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <span className="hidden sm:block text-[10px] tracking-[0.2em] uppercase text-black/40">
-                  Upcoming
-                </span>
-
-                <div className="w-10 h-10 md:w-12 md:h-12 rounded-full border border-black/20 flex items-center justify-center transition-all duration-300 group-hover:bg-black group-hover:text-white">
-                  <ArrowUpRight size={20} />
+                  <h3
+                    className={`${display} text-5xl font-bold leading-[1.05] tracking-tight md:text-6xl lg:text-7xl`}
+                  >
+                    Upcoming Cities
+                  </h3>
                 </div>
+
+                <p className="max-w-sm text-md leading-relaxed font-semibold text-black/80 md:text-base">
+                  We’re growing our presence and getting closer to you. New
+                  cities, new opportunities, and the same commitment to
+                  excellence.
+                </p>
               </div>
-            </motion.a>
-          ))}
-        </div>
 
+              <div className="border-t border-black">
+                {cities.map((city, index) => (
+                  <motion.a
+                    key={city}
+                    href={`/cities/${city.toLowerCase().replace(/\s+/g, "-")}`}
+                    initial={{ opacity: 0, y: 25 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.5, delay: index * 0.08 }}
+                    className="group flex cursor-default items-center justify-between gap-4 border-b border-black/20 py-7 md:py-9"
+                  >
+                    <div className="flex items-center gap-6 md:gap-12">
+                      <span className="text-xs font-medium text-black/40">
+                        0{index + 1}
+                      </span>
 
-      </div>
-    </section>
+                      <h3
+                        className={`${display} text-2xl font-semibold tracking-tight transition-transform duration-300 group-hover:translate-x-3 md:text-4xl lg:text-5xl`}
+                      >
+                        {city}
+                      </h3>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <span className="hidden text-[10px] uppercase tracking-[0.2em] text-black/40 sm:block">
+                        Upcoming
+                      </span>
+
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-black/20 transition-all duration-300 group-hover:bg-black group-hover:text-white md:h-12 md:w-12">
+                        <ArrowUpRight size={20} />
+                      </div>
+                    </div>
+                  </motion.a>
+                ))}
+              </div>
+            </div>
+          </section>
+
           {/* Notification CTA */}
           <div className="mt-0 flex flex-col items-center justify-between gap-5 border-t border-white/20 pt-7 text-center sm:flex-row sm:text-left lg:mt-8 lg:pt-6">
             <div>
-              <p className="text-lg font-bold tracking-tight sm:text-xl text-black">
-               Cant find your city no problem - Lead the movement in your city, 
+              <p
+                className={`${display} text-3xl font-bold tracking-tight text-black sm:text-5xl`}
+              >
+                Can’t find your city? No problem — lead the movement in your
+                city.
               </p>
-              <p className="mt-1 text-sm text-[#6b3fa0]">
-                Be part of founding charter of your city.
+              <p className="mt-8 mb-8 text-sm sm:text-xl font-semibold text-[#242324]">
+                Be part of the founding charter of your city.
               </p>
+
+              <button
+              type="button"
+              onClick={() => setAuthOpen(true)}
+              className="group inline-flex min-h-16 w-full shrink-0 border border-gray-950 items-center justify-center gap-3 rounded-full bg-[#6b3fa0] px-6 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"
+            >
+              <BellRing size={18} />
+              Notify Me When Purple Arrives
+             
+            </button>
             </div>
 
-            <button
-  type="button"
-  onClick={() => (session?.user ? setAuthOpen(true) : setAuthOpen(true))}
-  className="group inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-3 rounded-full bg-[#6b3fa0] px-6 py-3 text-sm font-bold text-[#fff] transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"   // your classes unchanged
->
-  <BellRing size={18} />
-  Notify Me When Purple Arrives
-  <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
-</button>
+            
           </div>
         </div>
       </section>
 
       {/* City notification modal */}
-      <NotifyCityModal
-        isOpen={showNotifyForm}
-        onClose={closeNotifyForm}
+      <NotifyCityModal isOpen={showNotifyForm} onClose={closeNotifyForm} />
+
+      <AuthModal
+        open={authOpen}
+        onClose={() => setAuthOpen(false)}
+        session={session}
+        resumeKey="notify-purple"
+        subtitle="Login to get notified when Purple arrives."
+        welcomeText="Taking you back to your notification..."
+        onResume={() => setShowNotifyForm(true)}
       />
-<AuthModal
-  open={authOpen}
-  onClose={() => setAuthOpen(false)}
-  session={session}
-  resumeKey="notify-purple"
-  subtitle="Login to get notified when Purple arrives."
-  welcomeText="Taking you back to your notification..."
-  onResume={() => setShowNotifyForm(true)}
-/>
+
       {/* Membership plan selector */}
       {showPlanSelector && (
         <div
-          className="fixed inset-0 z-[999] flex items-end justify-center bg-[#24112f]/60 font-sans backdrop-blur-sm sm:items-center sm:p-5"
+          className={`${dmSans.className} fixed inset-0 z-[999] flex items-end justify-center bg-[#24112f]/60 backdrop-blur-sm sm:items-center sm:p-5`}
           onClick={() => setShowPlanSelector(false)}
         >
           <div
@@ -346,14 +377,16 @@ export default function CityLaunchSection({ session }) {
               <X size={18} />
             </button>
 
-            {/* Scrollable content (fits one screen on mobile) */}
+            {/* Scrollable content */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-7">
               <div className="pr-10">
                 <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#6a3f9e] sm:text-[11px]">
                   YOUR PURPLE JOURNEY STARTS HERE
                 </span>
 
-                <h2 className="mt-1 text-xl font-bold tracking-tight sm:mt-2 sm:text-3xl">
+                <h2
+                  className={`${display} mt-1 text-xl font-bold tracking-tight sm:mt-2 sm:text-3xl`}
+                >
                   Choose your membership
                 </h2>
 
@@ -363,12 +396,9 @@ export default function CityLaunchSection({ session }) {
                 </p>
               </div>
 
-        
-
               {/* Plans */}
               <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-4">
                 {PLANS.map((plan) => {
-                  const Icon = plan.character;
                   const isSelected = selectedPlanId === plan.id;
 
                   return (
@@ -389,8 +419,9 @@ export default function CityLaunchSection({ session }) {
                         </span>
                       )}
 
-
-                      <h3 className="pr-5 text-sm font-bold leading-tight sm:mt-3 sm:pr-0 sm:text-lg">
+                      <h3
+                        className={`${display} pr-5 text-sm font-bold leading-tight sm:mt-3 sm:pr-0 sm:text-lg`}
+                      >
                         {plan.title}
                       </h3>
 
@@ -398,7 +429,9 @@ export default function CityLaunchSection({ session }) {
                         {plan.subtitle}
                       </p>
 
-                      <p className="mt-1 text-lg font-extrabold sm:mt-4 sm:text-2xl">
+                      <p
+                        className={`${display} mt-1 text-lg font-extrabold sm:mt-4 sm:text-2xl`}
+                      >
                         {plan.price}
                       </p>
 
@@ -473,12 +506,12 @@ export default function CityLaunchSection({ session }) {
                       <p className="text-[10px] text-[#756b7d] sm:text-[11px]">
                         Selected membership
                       </p>
-                      <p className="text-sm font-bold">
+                      <p className={`${display} text-sm font-bold`}>
                         {selectedPlan.title}
                       </p>
                     </div>
 
-                    <p className="text-lg font-extrabold">
+                    <p className={`${display} text-lg font-extrabold`}>
                       {selectedPlan.price}
                     </p>
                   </div>
@@ -499,8 +532,8 @@ export default function CityLaunchSection({ session }) {
               )}
 
               <p className="mt-2 text-center text-[10px] leading-snug text-[#8b8192] sm:mt-3">
-                You will be asked to log in or register before continuing
-                to secure payment.
+                You will be asked to log in or register before continuing to
+                secure payment.
               </p>
             </div>
           </div>

@@ -429,7 +429,7 @@ export default function PurpleExperienceVideo() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group inline-flex min-h-11 items-center font-sans justify-center gap-2 rounded-full border border-[#d4ff3f] bg-[#d4ff3f] px-6 py-2 text-sm font-bold text-black transition duration-200 hover:-translate-y-0.5 hover:bg-[#b8e02a] sm:px-8 sm:text-base"
+        className="group inline-flex min-h-11 items-center  py-4 justify-center gap-2 rounded-full border  bg-[#d4ff3f] px-6 py-2 text-xl font-bold text-black transition duration-200 hover:-translate-y-0.5 hover:bg-[#b8e02a] sm:px-8 sm:text-xl"
       >
         Preview Purple Experience
         <Play size={16} className="transition-transform group-hover:scale-110" />

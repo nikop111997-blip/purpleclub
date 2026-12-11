@@ -1,12 +1,24 @@
-
 "use client";
 
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight } from "lucide-react";
+import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
 
 gsap.registerPlugin(ScrollTrigger);
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const display = bricolage.className;
 
 export default function PurpleClub({ session }) {
   const containerRef = useRef(null);
@@ -81,7 +93,7 @@ export default function PurpleClub({ session }) {
   return (
     <section
       ref={containerRef}
-      className="relative w-full bg-[#d4ff3f] text-gray-900 font-sans border-t border-gray-950 md:h-screen md:min-h-screen"
+      className={`${dmSans.className} relative w-full border-t border-gray-950 bg-[#d4ff3f] text-gray-900 md:h-screen md:min-h-screen`}
     >
       <style jsx global>{`
         .image-slice {
@@ -104,107 +116,74 @@ export default function PurpleClub({ session }) {
 
       {/* CONTENT LAYOUT */}
       <div className="relative flex w-full flex-col md:absolute md:inset-0 md:flex-row">
+        {/* PANEL 2 — FIRST ON MOBILE, RIGHT ON DESKTOP (big type) */}
+        <div className="order-1 flex w-full flex-col items-start justify-center border-b-2 border-black bg-[#d4ff3f] px-6 py-14 sm:px-10 md:order-2 md:h-full md:w-1/2 md:border-b-0 md:border-l md:px-12 md:py-10 lg:px-16">
+          <h3
+            className={`${display} mb-5 max-w-2xl text-5xl font-extrabold leading-[0.9] tracking-[-0.045em] text-[#6b3fa0] sm:text-6xl lg:text-6xl`}
+          >
+            What Happens on a Purple Sunday?
+          </h3>
 
-        {/* PANEL 2 — FIRST ON MOBILE, RIGHT ON DESKTOP */}
-        
-<div className="order-1 flex w-full flex-col items-center justify-center border-b-2 border-black bg-[#d4ff3f] px-5 py-6 text-center sm:px-8 md:order-2 md:h-full md:w-1/2 md:border-b-0 md:border-l md:px-8 md:py-5">
- 
+          <h4
+            className={`${display} mb-4 max-w-xl text-2xl font-bold leading-tight tracking-tight text-gray-900 sm:text-3xl lg:text-4xl`}
+          >
+            90 minutes that make your whole week feel better.
+          </h4>
 
-  <h3 className="mb-1.5 max-w-xl text-xl font-bold uppercase leading-tight tracking-tight text-[#6b3fa0] sm:text-2xl">
-    What Happens on a Purple Sunday?
-  </h3>
+          <p className="mb-6 max-w-lg text-base leading-relaxed text-gray-800 sm:text-lg lg:text-xl">
+            No machines. No mirrors. No judgement.
+            <br />
+            Just fresh air, good company and four ways to come alive.
+          </p>
 
-  <h4 className="mb-2 text-sm font-bold text-gray-900 sm:text-base">
-    90 minutes that make your whole week feel better.
-  </h4>
+          <p
+            className={`${display} text-lg font-extrabold tracking-tight text-[#6b3fa0] sm:text-xl lg:text-2xl`}
+          >
+            Come as you are. Leave a little more alive.
+          </p>
 
-  <p className="mb-4 max-w-md text-xs leading-relaxed text-gray-800 sm:text-sm">
-    No machines. No mirrors. No judgement.
-    <br />
-    Just fresh air, good company and four ways to come alive.
-  </p>
-
-  <div className="w-full max-w-md space-y-3 text-left sm:space-y-3.5">
-    <div className="border-l-2 border-[#6b3fa0] pl-3">
-      <h5 className="text-xs font-extrabold uppercase tracking-wide text-[#6b3fa0] sm:text-sm">
-        MOVE <span className="font-semibold normal-case tracking-normal">: Move Your Body. Free Your Mind.</span>
-      </h5>
-      <p className="mt-0.5 text-xs leading-snug text-gray-800 sm:text-sm">
-        Fun, joyful movement for every body. Everyone belongs, and nobody gets left behind.
-      </p>
-    </div>
-
-    <div className="border-l-2 border-[#6b3fa0] pl-3">
-      <h5 className="text-xs font-extrabold uppercase tracking-wide text-[#6b3fa0] sm:text-sm">
-        MEDITATE <span className="font-semibold normal-case tracking-normal">: Pause. Breathe. Reconnect.</span>
-      </h5>
-      <p className="mt-0.5 text-xs leading-snug text-gray-800 sm:text-sm">
-        Slow down, quiet your mind and reconnect with yourself.
-      </p>
-    </div>
-
-    <div className="border-l-2 border-[#6b3fa0] pl-3">
-      <h5 className="text-xs font-extrabold uppercase tracking-wide text-[#6b3fa0] sm:text-sm">
-        FUEL <span className="font-semibold normal-case tracking-normal">: Nourish to Flourish.</span>
-      </h5>
-      <p className="mt-0.5 text-xs leading-snug text-gray-800 sm:text-sm">
-        Recharge with a delicious, protein-rich Purple Fuel shake.
-      </p>
-    </div>
-
-    <div className="border-l-2 border-[#6b3fa0] pl-3">
-      <h5 className="text-xs font-extrabold uppercase tracking-wide text-[#6b3fa0] sm:text-sm">
-        CONNECT <span className="font-semibold normal-case tracking-normal">: Find Your Tribe.</span>
-      </h5>
-      <p className="mt-0.5 text-xs leading-snug text-gray-800 sm:text-sm">
-        Share a laugh, make a friend and discover the joy of belonging.
-      </p>
-    </div>
-  </div>
-
-  <p className="mt-4 text-xs font-black tracking-wide text-[#6b3fa0] sm:text-sm">
-    Come as you are. Leave a little more alive.
-  </p>
-
-  <a
-    href={bookingHref}
-    className="mt-3 inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#6b3fa0] bg-[#6b3fa0] px-5 py-2.5 text-xs font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-[#552d87] sm:text-sm"
-  >
-    Book Your Free Purple Experience
-    <ArrowRight size={16} />
-  </a>
-</div>
-
+          <a
+            href={bookingHref}
+            className="mt-6 inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#6b3fa0] bg-[#6b3fa0] px-7 py-3.5 text-sm font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-[#552d87] sm:text-base lg:text-lg"
+          >
+            Book Your Free Purple Experience
+            <ArrowRight size={20} />
+          </a>
+        </div>
 
         {/* STATIC IMAGE — SECOND ON MOBILE ONLY */}
         <div
-          className="order-2 relative block h-[50vh] min-h-[300px] w-full shrink-0 bg-cover bg-center bg-no-repeat md:hidden"
+          className="relative order-2 block h-[50vh] min-h-[300px] w-full shrink-0 bg-cover bg-center bg-no-repeat md:hidden"
           style={{ backgroundImage: `url("${runnerImage}")` }}
           role="img"
           aria-label="Purple Club runner"
         />
 
         {/* PANEL 1 — THIRD ON MOBILE, LEFT ON DESKTOP */}
-        <div className="order-3 flex min-h-[50vh] w-full flex-col items-start justify-center bg-[#d4ff3f] px-6 py-12 sm:px-10 md:order-1 md:h-full md:w-1/2 md:min-h-0 md:px-12 md:py-0 lg:px-24">
-          <h3 className="mb-3 max-w-2xl text-3xl font-bold uppercase tracking-tighter text-[#6b3fa0] sm:text-4xl md:mb-4 md:text-5xl">
-            Your first Sunday starts with a hello
+        <div className="order-3 flex min-h-[50vh] w-full flex-col items-start justify-center bg-[#d4ff3f] px-6 py-12 sm:px-10 md:order-1 md:h-full md:min-h-0 md:w-1/2 md:px-12 md:py-0 lg:px-24">
+          <h3
+            className={`${display} mb-3 max-w-2xl text-3xl font-extrabold  leading-[0.95] tracking-[-0.04em] text-[#6b3fa0] sm:text-4xl md:mb-4 md:text-6xl`}
+          >
+            Your First Sunday Starts With A Hello
           </h3>
 
-          <h2 className="mb-3 text-lg font-bold text-gray-800 sm:text-xl md:mb-6 md:text-2xl">
+          <h2
+            className={`${display} mb-3 text-2xl font-bold tracking-tight text-gray-800 sm:text-xl md:mb-6 md:text-4xl`}
+          >
             Your first Purple experience is on us.
           </h2>
 
           <p className="max-w-[300px] text-sm leading-relaxed text-gray-700 sm:text-base md:max-w-md md:text-lg">
-            We will welcome you, help you find your pace and introduce you
-            to the people around you. Move together, pause together, refuel,
-            and leave with a few more familiar faces.
+            We will welcome you, help you find your pace and introduce you to
+            the people around you. Move together, pause together, refuel, and
+            leave with a few more familiar faces.
           </p>
 
           <a
             href={bookingHref}
-            className="mt-6 inline-flex items-center gap-2 rounded-full border border-black bg-purple-500 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-purple-400 md:mt-8 md:px-8 md:py-4 md:text-base"
+            className="mt-6 inline-flex items-center gap-2 rounded-full border border-black bg-[#6b3fa0] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-purple-400 md:mt-8 md:px-8 md:py-4 md:text-base"
           >
-           Book your free purple experience
+            Book your free purple experience
             <ArrowRight size={20} />
           </a>
         </div>
@@ -215,7 +194,7 @@ export default function PurpleClub({ session }) {
         {slices.map((i) => (
           <div
             key={i}
-            className="image-slice origin-center shadow-lg rounded-r-2xl"
+            className="image-slice origin-center rounded-r-2xl shadow-lg"
             style={{
               backgroundImage: `url("${runnerImage}")`,
               "--bg-pos-desktop": `-${i}vh`,
