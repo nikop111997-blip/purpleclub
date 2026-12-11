@@ -1,5 +1,7 @@
-import React from 'react';
+
+import React, { useState } from 'react';
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+import { Volume2, VolumeX } from 'lucide-react';
 
 const display = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -15,7 +17,7 @@ const DISPLAY = "font-[family-name:var(--font-display)]";
 
 // YouTube video ID: the part after "v=" in the URL
 // e.g. https://www.youtube.com/watch?v=dQw4w9WgXcQ  ->  'dQw4w9WgXcQ'
-const YT_ID = 'RaeGnFAYQBs';
+const YT_ID = 'V7EhNKvbjJo';
 
 const CARDS = [
   {
@@ -65,6 +67,7 @@ const STICKER =
   'drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)';
 
 export default function ProofSection({ session }) {
+  const [isMuted, setIsMuted] = useState(false);
   return (
     <div className={`${display.variable} ${body.variable} ${DISPLAY} w-full overflow-hidden`}>
       {/* Top Purple Section */}
@@ -155,11 +158,14 @@ export default function ProofSection({ session }) {
 
             {/* Signature Area */}
             <div className="mt-auto pt-6">
-              <div className="mb-2" style={{ fontFamily: "'Brush Script MT', cursive" }}>
-                <span className="text-4xl text-gray-800 tracking-tight">Ajay Singh Sethi</span>
-              </div>
-              <p className="font-bold text-black text-sm">Ajay Singh Sethi</p>
-              <p className="text-gray-500 text-[12px] leading-snug mt-0.5">
+              <div className="mb-2">
+  <img
+    src="/sign.webp"
+    alt="Ajay Singh Sethi Signature"
+    className="h-14 w-auto max-w-[180px] object-contain object-left"
+  />
+</div>
+              <p className="text-gray-800 text-[12px] leading-snug mt-0.5">
                 Founder and CEO of
                 <br />
                 The Purple Club
@@ -168,15 +174,37 @@ export default function ProofSection({ session }) {
           </div>
 
           {/* Right Video Content */}
-          <div className="relative w-full md:w-2/3 aspect-video md:aspect-auto md:min-h-[520px] bg-black overflow-hidden">
-            <iframe
-              src={`https://www.youtube-nocookie.com/embed/${YT_ID}?autoplay=1&mute=1&loop=1&playlist=${YT_ID}&controls=0&playsinline=1&rel=0&modestbranding=1`}
-              title="Purple Club"
-              allow="autoplay; encrypted-media; picture-in-picture"
-              allowFullScreen
-              className="absolute inset-0 h-full w-full md:scale-[1.4]"
-            />
-          </div>
+         <div className="relative w-full md:w-2/3 aspect-video md:aspect-auto md:min-h-[520px] bg-black overflow-hidden group">
+  <iframe
+    id="purple-club-video"
+    src={`https://www.youtube-nocookie.com/embed/${YT_ID}?autoplay=1&mute=0&loop=1&playlist=${YT_ID}&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1`}
+    title="Purple Club"
+    allow="autoplay; encrypted-media; picture-in-picture"
+    allowFullScreen
+    className="absolute inset-0 h-full w-full md:scale-[1.4]"
+  />
+
+  {/* Mute / Unmute Button */}
+  <button
+    type="button"
+    onClick={() => {
+      const iframe = document.getElementById("purple-club-video");
+      iframe?.contentWindow?.postMessage(
+        JSON.stringify({
+          event: "command",
+          func: isMuted ? "unMute" : "mute",
+          args: [],
+        }),
+        "*"
+      );
+      setIsMuted(!isMuted);
+    }}
+    className="absolute bottom-5 right-5 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md border border-white/20 hover:bg-black/80 transition"
+    aria-label={isMuted ? "Unmute video" : "Mute video"}
+  >
+    {isMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+  </button>
+</div>
         </div>
         <div className="pointer-events-none absolute bottom-0 left-0 z-20 w-full h-16 bg-gradient-to-t from-[#d4ff3f] to-transparent"></div>
       </section>
