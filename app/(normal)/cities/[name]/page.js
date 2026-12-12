@@ -17,8 +17,8 @@ export default async function Page({params}){
    <PopOutHero name={name} />
           
 
-<AboutSection name={name} session={session}/>
 <CityPage city={name} session={session} />
+<AboutSection name={name} session={session}/>
 
         </div>
     )

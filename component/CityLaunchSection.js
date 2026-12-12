@@ -144,7 +144,7 @@ export default function CityLaunchSection({ session }) {
       >
         <div className="relative mx-auto w-340">
           {/* Header */}
-          <header className="mb-8 max-w-7xl sm:mb-10 lg:mb-7">
+          <header className="mb-16 max-w-7xl sm:mb-10 lg:mb-7">
             <div
               className={`${display} mb-8 w-fit  leading-12 py-1 text-[64px] font-bold tracking-[-0.03em] text-[#6b3fa0] sm:text-8xl`}
             >
@@ -158,7 +158,7 @@ export default function CityLaunchSection({ session }) {
               <span>the lives of those around you.</span>
             </h4>
 
-            <p className="mt-4 max-w-2xl text-lg text-black/80 sm:text-lg lg:mt-4">
+            <p className="mt-4 max-w-4xl text-lg text-black/80 sm:text-2xl lg:mt-4">
               Join India’s multi-city active lifestyle movement as a{" "}
               <strong>‘Founding Member’</strong>, or as the{" "}
               <strong>‘Founding Coach’</strong> who brings it to your city.
@@ -166,7 +166,7 @@ export default function CityLaunchSection({ session }) {
           </header>
 
           {/* Opportunity cards */}
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-10">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-10 mt-16">
             {opportunities.map((item) => {
               const Icon = item.icon;
 
@@ -219,7 +219,7 @@ export default function CityLaunchSection({ session }) {
                     </h2>
 
                     <p
-                      className="mt-4 max-w-[80%] text-sm leading-relaxed sm:text-base"
+                      className="mt-4 max-w-[80%] text-sm leading-relaxed sm:text-xl"
                       style={{ color: item.muted }}
                     >
                       {item.description}
@@ -237,7 +237,7 @@ export default function CityLaunchSection({ session }) {
                             : "charter-membership"
                         )
                       }
-                      className="inline-flex min-h-14 w-full items-center justify-between gap-3 rounded-full border-[3px] border-black px-5 py-3 text-sm font-extrabold shadow-[4px_4px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000] active:translate-x-1 active:translate-y-1 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black/40 sm:text-base"
+                      className="inline-flex min-h-14 w-full items-center justify-between gap-3 border rounded-full px-5 py-3 text-sm font-extrabold  transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000] active:translate-x-1 active:translate-y-1 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black/40 sm:text-base"
                       style={{ backgroundColor: item.btnBg, color: item.btnText }}
                     >
                       {item.button}
@@ -268,7 +268,7 @@ export default function CityLaunchSection({ session }) {
                   </h3>
                 </div>
 
-                <p className="max-w-sm text-md leading-relaxed font-semibold text-black/80 md:text-base">
+                <p className="max-w-lg text-md leading font-semibold text-black/80 md:text-xl">
                   We’re growing our presence and getting closer to you. New
                   cities, new opportunities, and the same commitment to
                   excellence.
@@ -319,10 +319,10 @@ export default function CityLaunchSection({ session }) {
               <p
                 className={`${display} text-3xl font-bold tracking-tight text-black sm:text-5xl`}
               >
-                Can’t find your city? No problem — lead the movement in your
+                Can’t find your city? No problem, lead the movement in your
                 city.
               </p>
-              <p className="mt-8 mb-8 text-sm sm:text-xl font-semibold text-[#242324]">
+              <p className="mt-8 mb-8 text-sm sm:text-3xl font-semibold text-[#242324]">
                 Be part of the founding charter of your city.
               </p>
 

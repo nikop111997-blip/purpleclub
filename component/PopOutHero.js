@@ -40,10 +40,10 @@ export default function PopOutHero({
             <h1
               className={`${bricolage.className} text-[56px] font-extrabold leading-[0.88] tracking-[-0.05em] text-[#d4ff3f] sm:text-[88px] lg:text-[84px]`}
             >
-             Welcome to the Purple Club of {name}
+             Welcome to the Purple Club {name}
             </h1>
 
-            <p className="mt-6 max-w-xs text-lg font-medium text-white sm:text-lg">
+            <p className="mt-6 max-w-xl text-lg font-semibold text-white sm:text-2xl">
               {tagline}
             </p>
 

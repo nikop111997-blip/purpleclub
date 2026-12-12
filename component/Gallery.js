@@ -22,7 +22,7 @@ export default function Home() {
           <span className="text-[#6b3fa0]"> share them.</span>
         </h2>
 
-        <p className="mx-auto max-w-2xl text-lg leading-relaxed text-gray-900 md:text-lg">
+        <p className="mx-auto max-w-5xl text-lg font-semibold leading-8 text-gray-900 md:text-2xl">
           Come for the experience. Stay for the friendships. Bring someone
           along and watch the joy multiply. Because the best part of coming
           alive is helping others come alive too.

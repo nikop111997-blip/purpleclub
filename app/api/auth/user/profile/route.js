@@ -138,6 +138,8 @@ if (user?.coachId) {
 
         gender: user.gender || "",
 
+         image: user.image || user.profile?.photo || "",
+
         city: user.city || "",
 
         mobile:

@@ -48,12 +48,12 @@ const stories = [
 ];
 
 const groups = [
-  "Professionals",
-  "Homemakers",
-  "Business owners",
-  "Parents",
-  "Students",
-  "Active seniors",
+  "Professional",
+  "Homemaker",
+  "Business owner",
+  "Parent",
+  "Student",
+  "Senior",
 ];
 
 // Alternating card themes
@@ -206,7 +206,7 @@ export default function AboutRunClub() {
             You don’t need to be fit to start. You need to start to get fit.
           </h3>
 
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#1a1a1a]/80 sm:text-lg">
+          <p className="mt-5 max-w-4xl font-semibold text-base leading-relaxed text-[#1a1a1a] sm:text-2xl">
             Every runner has a first day. Every journey starts somewhere.
             There’s a place for everyone at Purple Club.
           </p>
@@ -268,14 +268,14 @@ export default function AboutRunClub() {
           <p
             className={`${display} mb-5 text-xl font-extrabold tracking-tight text-[#6b3fa0] sm:text-2xl`}
           >
-            There’s a place for you here
+            Are you a...
           </p>
 
           <div className="flex flex-wrap gap-3 sm:gap-4">
             {groups.map((group, i) => (
               <span
                 key={group}
-                className={`rounded-full border-[3px] border-black px-4 py-2 text-sm font-bold shadow-[3px_3px_0_0_#000] transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none sm:px-5 sm:py-2.5 sm:text-base ${
+                className={`rounded-full border-[3px] border-black px-8 py-4 text-sm font-bold shadow-[3px_3px_0_0_#000] transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none sm:px-5 sm:py-2.5 sm:text-base ${
                   i % 3 === 0
                     ? "-rotate-2 bg-white text-[#14051f]"
                     : i % 3 === 1
@@ -291,7 +291,7 @@ export default function AboutRunClub() {
           <p
             className={`${display} mt-7 text-lg font-extrabold tracking-tight text-[#6b3fa0] sm:text-xl`}
           >
-            Different lives. Different starting points. One community.
+           There is a place for you. Different lives. Different starting points. One community.
           </p>
         </div>
       </div>

@@ -23,6 +23,7 @@ import {
   Lock,
   AlertCircle,
 } from "lucide-react";
+import ProfilePhotoBanner from "./ProfilePhotoBanner";
 
 
 const LABEL =
@@ -561,7 +562,7 @@ function CityField({
 export default function ProfileClient() {
   const [profile, setProfile] =
     useState(null);
-
+const [profileImage, setProfileImage] = useState("");
   const [form, setForm] =
     useState({});
 
@@ -609,6 +610,7 @@ export default function ProfileClient() {
       }
 
       setProfile(data.profile);
+      setProfileImage(data.profile.image || "");
 
       setForm(
         normalizeProfile(
@@ -879,19 +881,17 @@ export default function ProfileClient() {
 
         <aside className="overflow-hidden rounded-2xl border border-[#e7e2ec] bg-white">
           {/* Banner */}
-          <div
-            className="relative h-46"
-            style={{
-              background:
-                "radial-gradient(120% 140% at 85% 110%, rgba(185,214,59,0.85) 0%, rgba(185,214,59,0) 55%), linear-gradient(135deg, #4B176B 0%, #6a3f9e 100%)",
-            }}
-          >
-            <img src="/dance.png" alt="Profile banner" className="h-full w-full object-contain opacity-60" />
-            <span className="absolute top-3 right-4 inline-flex items-center gap-1.5 rounded-full bg-white/20 border border-white/40 px-3 py-1 text-xs font-semibold text-[#fff]">
-              <span className="h-2 w-2 rounded-full bg-[#B9D63B]" />
-              Purple member
-            </span>
-          </div>
+          <ProfilePhotoBanner
+  image={profileImage}
+  onUploaded={(url) => {
+    setProfileImage(url);
+
+    setProfile((current) => ({
+      ...current,
+      image: url,
+    }));
+  }}
+/>
 
           <div className="px-5 pb-5">
             

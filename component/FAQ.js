@@ -290,7 +290,7 @@ export default function FaqSection({ session }) {
             </p>
 
             <div className="mt-7 flex flex-wrap gap-2">
-              {["Come as you are", "No pressure", "Good people"].map((item) => (
+              {["Come", "Connect", "Inspire"].map((item) => (
                 <span
                   key={item}
                   className="rounded-full border border-[#6b3fa0]/20 bg-pink-500 px-3.5 py-1.5 text-xs font-semibold text-[#f8f9f8]"

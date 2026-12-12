@@ -80,7 +80,7 @@ export default function ProofSection({ session }) {
               <h2 className="text-[#d4ff3f] text-5xl md:text-[4.5rem] font-bold leading-[1.05] tracking-tight max-w-5xl">
                 Four ways to come alive
               </h2>
-              <p className="max-w-2xl mt-3 text-md text-white font-medium sm:text-lg">
+              <p className="max-w-2xl mt-3 text-lg text-white font-medium sm:text-xl">
                 Purple Club brings people together for welcoming, coach-led Sunday mornings built around movement,
                 meditation, fuel and connection.
               </p>
@@ -142,7 +142,7 @@ export default function ProofSection({ session }) {
               Let Your Lifestyle <br className="hidden md:block" />
               Inspire World.
             </h3>
-            <p className="text-gray-700 text-[16px] leading-relaxed mb-8 max-w-[450px]">
+            <p className="text-gray-950 text-[16px] font-semibold leading-8 mb-8 max-w-[450px] sm:text-2xl">
               Movement should feel fun, simple and magical, not punishment. Because the best habits aren't forced.
               They're the ones you fall in love with.
             </p>

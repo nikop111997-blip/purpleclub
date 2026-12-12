@@ -16,7 +16,7 @@ import {
   Mic,
 } from "lucide-react";
 
-const VIDEO_ID = "RaeGnFAYQBs";
+const VIDEO_ID = "V7EhNKvbjJo";
 const PURPLE = "#6b3fa0";
 const LIME = "#d4ff3f";
 const SKIP = 10;

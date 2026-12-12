@@ -99,12 +99,12 @@ const plans = [
     character: Heart,
     image: "/runn.png",
     benefits: [
-      "Purple kit — T-shirt and shaker",
+      "Purple kit, T-shirt, shaker, and handband",
       "4 guided Sunday experiences",
-      "Body composition assessment",
-      "Purple health snapshot",
+      "Body composition assessment & consultation",
       "Access to the Purple community",
-      "Inspirer to Icon journey and recognition",
+      "Gift purple experience to your loved ones for free",
+      "Inspirer to Icon journey recognition",
     ],
     footer: "Small steps. Big energy.",
     available: false,
@@ -363,7 +363,7 @@ export default function OneSundaySection({ session }) {
           transition={{ duration: 0.6, ease: "easeOut" }}
           className="mx-auto max-w-3xl text-center"
         >
-          <div className="mt-4 inline-flex items-center gap-2 border-b border-white/30 px-4 py-2 text-xs uppercase tracking-[0.08em] text-[#fdfff8]">
+          <div className="mt-4 inline-flex items-center gap-2 border-b border-white/30 px-4 py-2 text-lg uppercase tracking-[0.08em] text-[#fdfff8]">
             Find your Purple
           </div>
 
@@ -374,7 +374,7 @@ export default function OneSundaySection({ session }) {
             <span className="block text-[#d4ff3f]">the beginning.</span>
           </h2>
 
-          <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
+          <p className="mx-auto mt-5 max-w-3xl font-semibold text-base leading-8 text-white/80 sm:text-2xl">
             More than a Sunday. Find your people, build your motivation, and
             become part of a movement that keeps you coming back.
           </p>
@@ -389,8 +389,7 @@ export default function OneSundaySection({ session }) {
           className="mx-auto mt-8 max-w-4xl sm:mt-10"
         >
           <p className="mb-3 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-[#d4ff3f] sm:text-xs">
-            Cities launching soon
-          </p>
+           Upcoming Cities </p>
 
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">
             {CITY_LAUNCHES.map((item) => (

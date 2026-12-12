@@ -130,16 +130,16 @@ export default function PurpleClub({ session }) {
             90 minutes that make your whole week feel better.
           </h4>
 
-          <p className="mb-6 max-w-lg text-base leading-relaxed text-gray-800 sm:text-lg lg:text-xl">
+          <p className="mb-6 max-w-lg font-semibold leading-8 text-gray-800 text-xl lg:text-2xl">
             No machines. No mirrors. No judgement.
-            <br />
+            <br className="hidden sm:block" />
             Just fresh air, good company and four ways to come alive.
           </p>
 
           <p
-            className={`${display} text-lg font-extrabold tracking-tight text-[#6b3fa0] sm:text-xl lg:text-2xl`}
+            className={`${display} font-extrabold tracking-tight text-[#6b3fa0] text-xl lg:text-2xl`}
           >
-            Come as you are. Leave a little more alive.
+            Come as you are. Come alive with us.
           </p>
 
           <a
@@ -173,7 +173,7 @@ export default function PurpleClub({ session }) {
             Your first Purple experience is on us.
           </h2>
 
-          <p className="max-w-[300px] text-sm leading-relaxed text-gray-700 sm:text-base md:max-w-md md:text-lg">
+          <p className="max-w-[400px] leading-8 font-semibold text-gray-800 text-xl md:max-w-md md:text-2xl">
             We will welcome you, help you find your pace and introduce you to
             the people around you. Move together, pause together, refuel, and
             leave with a few more familiar faces.
@@ -181,7 +181,7 @@ export default function PurpleClub({ session }) {
 
           <a
             href={bookingHref}
-            className="mt-6 inline-flex items-center gap-2 rounded-full border border-black bg-[#6b3fa0] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-purple-400 md:mt-8 md:px-8 md:py-4 md:text-base"
+            className="mt-6 inline-flex items-center gap-2 rounded-full border border-black bg-[#6b3fa0] px-6 py-4 text-sm font-bold text-white transition-colors hover:bg-purple-400 md:mt-8 md:px-8 md:py-4 md:text-base"
           >
             Book your free purple experience
             <ArrowRight size={20} />
