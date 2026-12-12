@@ -108,6 +108,6 @@ export async function POST(request) {
         message: "Failed to upload profile photo",
       },
       { status: 500 }
-    );
+    ); 
   }
 }
