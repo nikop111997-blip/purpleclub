@@ -14,9 +14,9 @@ const body = DM_Sans({
 });
 const DISPLAY = "font-[family-name:var(--font-display)]";
 
-// YouTube Short ID: the part after "/shorts/" in the URL
-// e.g. https://www.youtube.com/shorts/abc123XYZ  ->  'abc123XYZ'
-const YT_ID = '29mkIv-Rjzw';
+// Normal YouTube video ID: the part after "v=" in the URL
+// e.g. https://www.youtube.com/watch?v=abc123XYZ  ->  'abc123XYZ'
+const YT_ID = 'EeudT7yrI8g';
 
 const CARDS = [
   {
@@ -148,9 +148,9 @@ export default function ProofSection({ session }) {
 
       {/* Bottom Overlapping Card Section */}
       <section className="relative w-full -mt-0 md:-mt-0 pb-0 z-[99]">
-        <div className="bg-[#d4ff3f] max-w-6xl rounded-r-[2.5rem] md:rounded-br-[3rem] overflow-hidden flex flex-col md:flex-row border border-gray-100 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+        <div className="bg-[#d4ff3f] rounded-r-[2.5rem] md:rounded-br-[3rem] overflow-hidden flex flex-col lg:flex-row border border-gray-100 ">
           {/* Left Text Content */}
-          <div className="p-10 md:p-16 lg:p-20 flex-1 flex flex-col justify-center">
+          <div className="p-10 md:p-16 flex-1 flex flex-col justify-center">
             <p className="text-black font-bold text-sm mb-2">What drives Purple Club is simple</p>
             <h3 className="text-4xl md:text-[2.75rem] font-bold text-black leading-[1.1] mb-6 tracking-tight">
               Let Your Lifestyle <br className="hidden md:block" />
@@ -187,13 +187,13 @@ export default function ProofSection({ session }) {
             </div>
           </div>
 
-          {/* Right Short Content */}
-          <div className="flex w-full md:w-[42%] items-center justify-center">
-            <div className="relative w-full max-w-[340px] aspect-[9/16] overflow-hidden rounded-[2rem] border-4 border-black bg-black">
+          {/* Right Video Content */}
+          <div className="flex w-full lg:w-[62%] items-center justify-center p-4 md:p-8">
+            <div className="relative w-full aspect-video overflow-hidden rounded-2xl border-4 border-black bg-black">
               <iframe
                 id="purple-club-video"
                 src={`https://www.youtube-nocookie.com/embed/${YT_ID}?autoplay=1&mute=1&loop=1&playlist=${YT_ID}&controls=0&playsinline=1&rel=0&enablejsapi=1`}
-                title="Purple Club Short"
+                title="Purple Club Video"
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
                 className="absolute inset-0 h-full w-full"
@@ -203,7 +203,7 @@ export default function ProofSection({ session }) {
               <button
                 type="button"
                 onClick={toggleMute}
-                className="absolute bottom-5 right-5 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md border border-white/20 hover:bg-black/80 transition"
+                className="absolute bottom-3 right-3 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md border border-white/20 hover:bg-black/80 transition"
                 aria-label={isMuted ? "Unmute video" : "Mute video"}
               >
                 {isMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
