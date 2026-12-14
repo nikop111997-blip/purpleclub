@@ -154,7 +154,7 @@ export default function ProofSection({ session }) {
             <p className="text-black font-bold text-sm mb-2">What drives Purple Club is simple</p>
             <h3 className="text-4xl md:text-[2.75rem] font-bold text-black leading-[1.1] mb-6 tracking-tight">
               Let Your Lifestyle <br className="hidden md:block" />
-              Inspire World.
+              Inspire the World.
             </h3>
             <p className="text-gray-950 text-[16px] font-semibold leading-8 mb-8 max-w-[450px] sm:text-2xl">
               Movement should feel fun, simple and magical, not punishment. Because the best habits aren't forced.
