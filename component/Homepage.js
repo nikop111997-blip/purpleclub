@@ -525,7 +525,7 @@ export default function HomePage({ session }) {
               }}
             />
 
-            <div className="absolute inset-0 bg-[#6b3fa0]/90" />
+            <div className="absolute inset-0 bg-[#6b3fa0]/70" />
           </div>
 
           {/* FRAME 1 HERO */}
