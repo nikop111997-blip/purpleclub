@@ -68,16 +68,24 @@ jobs:
             IMAGE="ghcr.io/nikop111997-blip/purpleclub:latest"
 
             echo "Checking Docker network..."
+
             docker network inspect web >/dev/null
 
+            echo "Checking environment file..."
+
+            test -f /opt/apps/purpleclub/.env.production
+
             echo "Pulling latest image..."
+
             docker pull "$IMAGE"
 
             echo "Stopping previous container..."
+
             docker stop purpleclub || true
             docker rm purpleclub || true
 
             echo "Starting new container..."
+
             docker run -d \
               --name purpleclub \
               --restart unless-stopped \
@@ -90,15 +98,38 @@ jobs:
               "$IMAGE"
 
             echo "Waiting for application..."
-            sleep 10
 
-            echo "Container status:"
-            docker ps --filter name=purpleclub
+            APP_READY=false
 
-            echo "Application logs:"
-            docker logs --tail 30 purpleclub
+            for i in $(seq 1 15); do
 
-            echo "Testing Nginx-to-app connectivity..."
-            docker exec nginx-proxy-manager wget -qO- http://purpleclub:3000 > /dev/null
+              if docker run --rm \
+                --network web \
+                curlimages/curl:latest \
+                -fsS http://purpleclub:3000/ -o /dev/null; then
+
+                APP_READY=true
+                echo "Application is responding!"
+                break
+
+              fi
+
+              echo "Attempt $i failed. Retrying..."
+              sleep 2
+
+            done
+
+            if [ "$APP_READY" != "true" ]; then
+              echo "Application health check failed!"
+              echo "Container status:"
+              docker ps -a --filter name=purpleclub
+              echo "Application logs:"
+              docker logs --tail 100 purpleclub
+              exit 1
+            fi
+
+            echo "Checking Nginx Proxy Manager..."
+
+            docker ps --filter name=nginx-proxy-manager
 
             echo "Deployment completed successfully!"
