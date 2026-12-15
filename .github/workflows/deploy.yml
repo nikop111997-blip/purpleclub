@@ -41,7 +41,7 @@ jobs:
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # 4. Build and push image
+      # 4. Build and push Docker image
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
@@ -67,7 +67,8 @@ jobs:
 
             IMAGE="ghcr.io/nikop111997-blip/purpleclub:latest"
 
-            mkdir -p /opt/apps/purpleclub
+            echo "Checking Docker network..."
+            docker network inspect web >/dev/null
 
             echo "Pulling latest image..."
             docker pull "$IMAGE"
@@ -80,6 +81,7 @@ jobs:
             docker run -d \
               --name purpleclub \
               --restart unless-stopped \
+              --network web \
               --env-file /opt/apps/purpleclub/.env.production \
               -e NODE_ENV=production \
               -e PORT=3000 \
@@ -87,9 +89,16 @@ jobs:
               -p 127.0.0.1:3000:3000 \
               "$IMAGE"
 
-            echo "Checking container..."
-            sleep 5
+            echo "Waiting for application..."
+            sleep 10
+
+            echo "Container status:"
             docker ps --filter name=purpleclub
+
+            echo "Application logs:"
             docker logs --tail 30 purpleclub
 
-            echo "Deployment completed!"
+            echo "Testing Nginx-to-app connectivity..."
+            docker exec nginx-proxy-manager wget -qO- http://purpleclub:3000 > /dev/null
+
+            echo "Deployment completed successfully!"
