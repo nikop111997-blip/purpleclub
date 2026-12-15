@@ -1,5 +1,15 @@
+
 import { verifyAndUpdatePayment } from "@/lib/payementService";
 import { NextResponse } from "next/server";
+
+const getRedirectUrl = (request, path) => {
+  const baseUrl =
+    process.env.NODE_ENV === "production"
+      ? process.env.NEXT_PUBLIC_APP_URL
+      : request.url;
+
+  return new URL(path, baseUrl);
+};
 
 export async function POST(request) {
   try {
@@ -11,28 +21,27 @@ export async function POST(request) {
 
     if (!txnId || typeof txnId !== "string") {
       return NextResponse.redirect(
-        new URL("/payment/failure?reason=invalid", request.url),
+        getRedirectUrl(request, "/payment/failure?reason=invalid"),
         303
       );
     }
 
-    // Always verify directly with PayU
     const result = await verifyAndUpdatePayment(txnId);
 
     if (result.status === "success") {
       return NextResponse.redirect(
-        new URL(
-          `/payment/success?txnId=${encodeURIComponent(txnId)}`,
-          request.url
+        getRedirectUrl(
+          request,
+          `/payment/success?txnId=${encodeURIComponent(txnId)}`
         ),
         303
       );
     }
 
     return NextResponse.redirect(
-      new URL(
-        `/payment/failure?reason=${result.status}&txnId=${encodeURIComponent(txnId)}`,
-        request.url
+      getRedirectUrl(
+        request,
+        `/payment/failure?reason=${encodeURIComponent(result.status)}&txnId=${encodeURIComponent(txnId)}`
       ),
       303
     );
@@ -41,7 +50,7 @@ export async function POST(request) {
     console.error("PayU callback error:", error);
 
     return NextResponse.redirect(
-      new URL("/payment/failure?reason=verification", request.url),
+      getRedirectUrl(request, "/payment/failure?reason=verification"),
       303
     );
   }
