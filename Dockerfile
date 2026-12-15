@@ -16,6 +16,8 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV MONGODB_URI=mongodb://127.0.0.1:27017/build_placeholder
+ENV MONGODB_DB=purple
 
 ARG NEXT_PUBLIC_APP_URL
 ARG NEXT_PUBLIC_PAYMENT_QR_URL
