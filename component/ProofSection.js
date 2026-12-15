@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
 import { Volume2, VolumeX } from 'lucide-react';
+import RetroTVPlayer from './RetroTVPlayer';
 
 const display = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -188,28 +189,7 @@ export default function ProofSection({ session }) {
           </div>
 
           {/* Right Video Content */}
-          <div className="flex w-full lg:w-[62%] items-center justify-center p-4 md:p-8">
-            <div className="relative w-full aspect-video overflow-hidden rounded-2xl border-4 border-black bg-black">
-              <iframe
-                id="purple-club-video"
-                src={`https://www.youtube-nocookie.com/embed/${YT_ID}?autoplay=1&mute=1&loop=1&playlist=${YT_ID}&controls=0&playsinline=1&rel=0&enablejsapi=1`}
-                title="Purple Club Video"
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-                className="absolute inset-0 h-full w-full"
-              />
-
-              {/* Mute / Unmute Button */}
-              <button
-                type="button"
-                onClick={toggleMute}
-                className="absolute bottom-3 right-3 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md border border-white/20 hover:bg-black/80 transition"
-                aria-label={isMuted ? "Unmute video" : "Mute video"}
-              >
-                {isMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-              </button>
-            </div>
-          </div>
+          <RetroTVPlayer videoId={YT_ID} />
         </div>
       </section>
     </div>

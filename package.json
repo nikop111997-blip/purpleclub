@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
+    "@imgly/background-removal": "^1.7.0",
     "@sjmc11/tourguidejs": "^0.0.27",
     "@vercel/blob": "^2.9.0",
     "bcryptjs": "^3.0.3",
@@ -25,6 +26,7 @@
     "qrcode.react": "^4.2.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "react-easy-crop": "^6.2.5",
     "yzhanweather": "^1.0.5"
   },
   "devDependencies": {

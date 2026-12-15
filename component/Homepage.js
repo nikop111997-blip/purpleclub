@@ -648,68 +648,71 @@ export default function HomePage({ session }) {
               className="block h-auto w-full select-none"
             />
 
-            {/* COMIC STYLE SPEECH BUBBLE */}
-            <div
-              ref={bubbleRef}
-              className={`
-                absolute
-                -right-10 top-[-25%]
-                sm:right-[80%] sm:top-[-5%]
-                z-50
-                w-[clamp(220px,30vw,350px)]
-                pointer-events-none
-              `}
-              style={{
-                transformOrigin: "50% 80%",
-                filter: "drop-shadow(5px 7px 0px rgba(0,0,0,0.9))",
-              }}
-            >
-              <svg
-                viewBox="0 0 340 245"
-                className="h-auto w-full"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="
-                    M 70 30
-                    C 82 10, 115 5, 140 20
-                    C 165 -2, 210 2, 226 25
-                    C 260 12, 295 32, 296 65
-                    C 330 78, 330 122, 305 140
-                    C 310 170, 285 193, 260 187
-                    C 250 215, 220 225, 190 210
-                    C 165 232, 125 223, 110 205
-                    C 75 220, 43 195, 48 165
-                    C 15 150, 15 110, 40 92
-                    C 27 65, 43 38, 70 30
-                    Z
-                  "
-                  fill="white"
-                  stroke="black"
-                  strokeWidth="5"
-                  strokeLinejoin="round"
-                />
+           <div
+  ref={bubbleRef}
+  className="
+    absolute
+    -right-5 top-[-15%]
+    w-[155px]
+    sm:w-[220px]
+    md:w-[280px]
+    lg:w-[350px]
+    sm:right-[80%] sm:top-[-5%]
+    z-50
+    pointer-events-none
+  "
+  style={{
+    transformOrigin: "50% 80%",
+    filter: "drop-shadow(4px 5px 0px rgba(0,0,0,0.9))",
+  }}
+>
+  <svg
+    viewBox="0 0 340 245"
+    className="h-auto w-full"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="
+        M 70 30
+        C 82 10, 115 5, 140 20
+        C 165 -2, 210 2, 226 25
+        C 260 12, 295 32, 296 65
+        C 330 78, 330 122, 305 140
+        C 310 170, 285 193, 260 187
+        C 250 215, 220 225, 190 210
+        C 165 232, 125 223, 110 205
+        C 75 220, 43 195, 48 165
+        C 15 150, 15 110, 40 92
+        C 27 65, 43 38, 70 30
+        Z
+      "
+      fill="white"
+      stroke="black"
+      strokeWidth="5"
+      strokeLinejoin="round"
+    />
 
-                {/* Speech tail */}
-                <path
-                  d="M 230 190 Q 250 225 245 242 Q 270 218 270 183"
-                  fill="white"
-                  stroke="black"
-                  strokeWidth="5"
-                  strokeLinejoin="round"
-                />
-              </svg>
+    {/* Speech tail */}
+    <path
+      d="M 230 190 Q 250 225 245 242 Q 270 218 270 183"
+      fill="white"
+      stroke="black"
+      strokeWidth="5"
+      strokeLinejoin="round"
+    />
+  </svg>
 
-              <div className="absolute inset-0 flex flex-col items-center justify-center px-[13%] pb-[9%] text-center">
-                <span className="text-[clamp(18px,2vw,25px)] font-black leading-tight text-black">
-                  Hi! Welcome to
-                </span>
+  {/* Bubble Text */}
+  <div className="absolute inset-0 flex flex-col items-center justify-center px-[13%] pb-[9%] text-center">
+    <span className="text-[11px] sm:text-[16px] md:text-[20px] lg:text-[20px] font-black leading-tight text-black">
+      Hi! Welcome to
+    </span>
 
-                <span className="mt-1 text-[clamp(25px,2.8vw,36px)] font-black leading-[1.05] tracking-tight text-[#6b3fa0]">
-                  Purple Club!
-                </span>
-              </div>
-            </div>
+    <span className="mt-1 text-[16px] sm:text-[22px] md:text-[29px] lg:text-[36px] font-black leading-[1.05] tracking-tight text-[#6b3fa0]">
+      Purple Club!
+    </span>
+  </div>
+</div>
           </div>
         </section>
       </div>
