@@ -1,0 +1,95 @@
+
+name: PurpleClub - Build and Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: purpleclub-production
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ghcr.io/nikop111997-blip/purpleclub
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout source
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Login to GHCR
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 3. Setup Docker Buildx
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # 4. Build and push image
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/nikop111997-blip/purpleclub:latest
+            ghcr.io/nikop111997-blip/purpleclub:${{ github.sha }}
+          build-args: |
+            NEXT_PUBLIC_APP_URL=https://purpleclub.in
+            NEXT_PUBLIC_PAYMENT_QR_URL=
+
+      # 5. Deploy to VPS
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT }}
+          script: |
+            set -e
+
+            IMAGE="ghcr.io/nikop111997-blip/purpleclub:latest"
+
+            mkdir -p /opt/apps/purpleclub
+
+            echo "Pulling latest image..."
+            docker pull "$IMAGE"
+
+            echo "Stopping previous container..."
+            docker stop purpleclub || true
+            docker rm purpleclub || true
+
+            echo "Starting new container..."
+            docker run -d \
+              --name purpleclub \
+              --restart unless-stopped \
+              --env-file /opt/apps/purpleclub/.env.production \
+              -e NODE_ENV=production \
+              -e PORT=3000 \
+              -e HOSTNAME=0.0.0.0 \
+              -p 127.0.0.1:3000:3000 \
+              "$IMAGE"
+
+            echo "Checking container..."
+            sleep 5
+            docker ps --filter name=purpleclub
+            docker logs --tail 30 purpleclub
+
+            echo "Deployment completed!"
