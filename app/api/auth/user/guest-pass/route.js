@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 
@@ -78,20 +79,13 @@ export async function GET() {
     const invites = await db
       .collection("guest_invites")
       .aggregate([
-        // -------------------------------------------------
-        // 1. Only this member's invitations
-        // -------------------------------------------------
-
         {
           $match: {
             inviterMemberId: inviterId,
           },
         },
 
-        // -------------------------------------------------
-        // 2. Event
-        // -------------------------------------------------
-
+        // EVENT
         {
           $lookup: {
             from: "events",
@@ -100,7 +94,6 @@ export async function GET() {
             as: "event",
           },
         },
-
         {
           $unwind: {
             path: "$event",
@@ -108,10 +101,7 @@ export async function GET() {
           },
         },
 
-        // -------------------------------------------------
-        // 3. Guest member
-        // -------------------------------------------------
-
+        // GUEST MEMBER
         {
           $lookup: {
             from: "members",
@@ -120,7 +110,6 @@ export async function GET() {
             as: "guestMember",
           },
         },
-
         {
           $unwind: {
             path: "$guestMember",
@@ -128,10 +117,7 @@ export async function GET() {
           },
         },
 
-        // -------------------------------------------------
-        // 4. Membership
-        // -------------------------------------------------
-
+        // MEMBERSHIP
         {
           $lookup: {
             from: "memberships",
@@ -140,7 +126,6 @@ export async function GET() {
             as: "membership",
           },
         },
-
         {
           $unwind: {
             path: "$membership",
@@ -148,10 +133,7 @@ export async function GET() {
           },
         },
 
-        // -------------------------------------------------
-        // 5. Referral
-        // -------------------------------------------------
-
+        // REFERRAL
         {
           $lookup: {
             from: "referrals",
@@ -178,7 +160,6 @@ export async function GET() {
             as: "referral",
           },
         },
-
         {
           $unwind: {
             path: "$referral",
@@ -186,51 +167,31 @@ export async function GET() {
           },
         },
 
-        // -------------------------------------------------
-        // 6. Newest invitations first
-        // -------------------------------------------------
-
+        // NEWEST FIRST
         {
           $sort: {
             createdAt: -1,
           },
         },
 
-        // -------------------------------------------------
-        // 7. Project required fields
-        // -------------------------------------------------
-
+        // PROJECT
         {
           $project: {
             _id: 1,
-
             inviterMemberId: 1,
-
             guestName: 1,
             guestMobile: 1,
-
             status: 1,
-
             eventId: 1,
-
             guestUserId: 1,
-
             registrationId: 1,
-
             referralId: 1,
-
             tokenHash: 1,
-
             shareToken: 1,
-
             createdAt: 1,
             registeredAt: 1,
             attendedAt: 1,
             cancelledAt: 1,
-
-            // ---------------------------------------------
-            // EVENT
-            // ---------------------------------------------
 
             event: {
               _id: "$event._id",
@@ -243,22 +204,13 @@ export async function GET() {
               status: "$event.status",
             },
 
-            // ---------------------------------------------
-            // GUEST MEMBER
-            // ---------------------------------------------
-
             guest: {
               _id: "$guestMember._id",
               name: "$guestMember.name",
               mobile: "$guestMember.mobile",
-              membershipStatus:
-                "$guestMember.membershipStatus",
+              membershipStatus: "$guestMember.membershipStatus",
               isActive: "$guestMember.isActive",
             },
-
-            // ---------------------------------------------
-            // MEMBERSHIP
-            // ---------------------------------------------
 
             membership: {
               _id: "$membership._id",
@@ -269,17 +221,11 @@ export async function GET() {
               createdAt: "$membership.createdAt",
             },
 
-            // ---------------------------------------------
-            // REFERRAL
-            // ---------------------------------------------
-
             referral: {
               _id: "$referral._id",
               status: "$referral.status",
-              firstExperienceAt:
-                "$referral.firstExperienceAt",
-              membershipPurchasedAt:
-                "$referral.membershipPurchasedAt",
+              firstExperienceAt: "$referral.firstExperienceAt",
+              membershipPurchasedAt: "$referral.membershipPurchasedAt",
               createdAt: "$referral.createdAt",
             },
           },
@@ -292,30 +238,20 @@ export async function GET() {
     // =====================================================
 
     const formattedInvites = invites.map((invite) => {
-      // ---------------------------------------------------
-      // Safe objects
-      // ---------------------------------------------------
-
       const guestMember =
         invite.guest && invite.guest._id
           ? invite.guest
           : null;
 
       const membership =
-        invite.membership &&
-        invite.membership._id
+        invite.membership && invite.membership._id
           ? invite.membership
           : null;
 
       const referral =
-        invite.referral &&
-        invite.referral._id
+        invite.referral && invite.referral._id
           ? invite.referral
           : null;
-
-      // ---------------------------------------------------
-      // Safe IDs
-      // ---------------------------------------------------
 
       const inviteId = invite._id
         ? invite._id.toString()
@@ -325,24 +261,17 @@ export async function GET() {
         ? invite.eventId.toString()
         : null;
 
-      const guestId =
-        guestMember?._id
-          ? guestMember._id.toString()
-          : null;
+      const guestId = guestMember?._id
+        ? guestMember._id.toString()
+        : null;
 
-      const membershipId =
-        membership?._id
-          ? membership._id.toString()
-          : null;
+      const membershipId = membership?._id
+        ? membership._id.toString()
+        : null;
 
-      const referralId =
-        referral?._id
-          ? referral._id.toString()
-          : null;
-
-      // ---------------------------------------------------
-      // Membership status
-      // ---------------------------------------------------
+      const referralId = referral?._id
+        ? referral._id.toString()
+        : null;
 
       const membershipStatus =
         guestMember?.membershipStatus || null;
@@ -356,78 +285,47 @@ export async function GET() {
         membershipStatus === "ACTIVE" ||
         membershipStatus === "MEMBER";
 
-      // ---------------------------------------------------
-      // Referral status
-      // ---------------------------------------------------
-
       const referralStatus =
         referral?.status || null;
-
-      // ---------------------------------------------------
-      // Determine display status
-      // ---------------------------------------------------
 
       let displayStatus =
         invite.status || "INVITED";
 
-      if (
-        invite.status === "CANCELLED"
-      ) {
+      if (invite.status === "CANCELLED") {
         displayStatus = "CANCELLED";
       } else if (hasMembership) {
         displayStatus = "MEMBER";
       } else if (
-        referralStatus ===
-        "MEMBERSHIP_PURCHASED"
+        referralStatus === "MEMBERSHIP_PURCHASED"
       ) {
         displayStatus = "MEMBER";
       } else if (
-        referralStatus ===
-        "FIRST_EXPERIENCE"
+        referralStatus === "FIRST_EXPERIENCE"
       ) {
         displayStatus = "ATTENDED";
-      } else if (
-        invite.status === "ATTENDED"
-      ) {
+      } else if (invite.status === "ATTENDED") {
         displayStatus = "ATTENDED";
-      } else if (
-        invite.status === "REGISTERED"
-      ) {
+      } else if (invite.status === "REGISTERED") {
         displayStatus = "REGISTERED";
       } else {
         displayStatus = "INVITED";
       }
 
-      // ---------------------------------------------------
-      // Successful referral
-      // ---------------------------------------------------
-
       const successfulReferral =
         hasMembership ||
-        referralStatus ===
-          "MEMBERSHIP_PURCHASED";
+        referralStatus === "MEMBERSHIP_PURCHASED";
 
-      // ---------------------------------------------------
-      // Invite URL
-      // ---------------------------------------------------
-
+      // INVITE URL
       let inviteUrl = null;
 
       if (invite.shareToken) {
-        inviteUrl =
-          `${baseUrl}/invite/${invite.shareToken}`;
+        inviteUrl = `${baseUrl}/invite/${invite.shareToken}`;
       }
 
-      // ---------------------------------------------------
       // EVENT
-      // ---------------------------------------------------
-
       let event = null;
 
-      if (
-        invite.event &&
-        invite.event._id
-      ) {
+      if (invite.event && invite.event._id) {
         event = {
           id: invite.event._id.toString(),
 
@@ -441,122 +339,72 @@ export async function GET() {
             invite.event.name ||
             "Purple Experience",
 
-          date:
-            invite.event.date || null,
-
-          time:
-            invite.event.time || null,
-
-          location:
-            invite.event.location || null,
-
-          image:
-            invite.event.image || null,
-
-          status:
-            invite.event.status || null,
+          date: invite.event.date || null,
+          time: invite.event.time || null,
+          location: invite.event.location || null,
+          image: invite.event.image || null,
+          status: invite.event.status || null,
         };
       }
 
-      // ---------------------------------------------------
       // GUEST
-      // ---------------------------------------------------
-
       let guest = null;
 
       if (guestMember) {
         guest = {
           id: guestId,
-
-          name:
-            guestMember.name || null,
-
-          mobile:
-            guestMember.mobile || null,
-
+          name: guestMember.name || null,
+          mobile: guestMember.mobile || null,
           membershipStatus,
-
-          isActive:
-            guestMember.isActive ?? true,
+          isActive: guestMember.isActive ?? true,
         };
       }
 
-      // ---------------------------------------------------
       // MEMBERSHIP
-      // ---------------------------------------------------
-
       let membershipData = null;
 
       if (membership) {
         membershipData = {
           id: membershipId,
-
-          status:
-            membership.status || null,
-
-          plan:
-            membership.plan || null,
-
-          amount:
-            membership.amount || null,
-
-          startedAt:
-            membership.startedAt || null,
-
-          createdAt:
-            membership.createdAt || null,
+          status: membership.status || null,
+          plan: membership.plan || null,
+          amount: membership.amount || null,
+          startedAt: membership.startedAt || null,
+          createdAt: membership.createdAt || null,
         };
       }
 
-      // ---------------------------------------------------
       // REFERRAL
-      // ---------------------------------------------------
-
       let referralData = null;
 
       if (referral) {
         referralData = {
           id: referralId,
-
-          status:
-            referral.status || null,
-
+          status: referral.status || null,
           firstExperienceAt:
-            referral.firstExperienceAt ||
-            null,
-
+            referral.firstExperienceAt || null,
           membershipPurchasedAt:
-            referral.membershipPurchasedAt ||
-            null,
-
-          createdAt:
-            referral.createdAt || null,
+            referral.membershipPurchasedAt || null,
+          createdAt: referral.createdAt || null,
         };
       }
-
-      // ---------------------------------------------------
-      // RETURN INVITE
-      // ---------------------------------------------------
 
       return {
         id: inviteId,
 
         eventId,
 
-        guestUserId:
-          invite.guestUserId
-            ? invite.guestUserId.toString()
-            : null,
+        guestUserId: invite.guestUserId
+          ? invite.guestUserId.toString()
+          : null,
 
-        registrationId:
-          invite.registrationId
-            ? invite.registrationId.toString()
-            : null,
+        registrationId: invite.registrationId
+          ? invite.registrationId.toString()
+          : null,
 
-        referralId:
-          invite.referralId
-            ? invite.referralId.toString()
-            : referralId,
+        referralId: invite.referralId
+          ? invite.referralId.toString()
+          : referralId,
 
         guestName:
           invite.guestName ||
@@ -576,38 +424,116 @@ export async function GET() {
         successfulReferral,
 
         event,
-
         guest,
+        membership: membershipData,
+        referral: referralData,
 
-        membership:
-          membershipData,
-
-        referral:
-          referralData,
-
-        // Share link
         inviteUrl,
+        shareToken: invite.shareToken || null,
 
-        // Kept for frontend sharing/download if needed
-        shareToken:
-          invite.shareToken || null,
+        createdAt: invite.createdAt || null,
+        registeredAt: invite.registeredAt || null,
+        attendedAt: invite.attendedAt || null,
+        cancelledAt: invite.cancelledAt || null,
+      };
+    });
 
-        createdAt:
-          invite.createdAt || null,
+    // =====================================================
+    // GET SIGNUPS THROUGH BOTH REFERRAL FIELDS
+    // referredBy OR invitedByMemberId
+    // =====================================================
 
-        registeredAt:
-          invite.registeredAt || null,
+    const signupReferralsRaw = await db
+      .collection("members")
+      .aggregate([
+        {
+          $match: {
+            $or: [
+              {
+                referredBy: inviterId,
+              },
+              {
+                invitedByMemberId: inviterId,
+              },
+            ],
+          },
+        },
 
-        attendedAt:
-          invite.attendedAt || null,
+        // GET ALL MEMBERSHIP RECORDS
+        {
+          $lookup: {
+            from: "memberships",
+            localField: "_id",
+            foreignField: "memberId",
+            as: "memberships",
+          },
+        },
 
-        cancelledAt:
-          invite.cancelledAt || null,
+        {
+          $sort: {
+            createdAt: -1,
+          },
+        },
+      ])
+      .toArray();
+
+    // =====================================================
+    // FORMAT DIRECT SIGNUPS
+    // =====================================================
+
+    const formattedSignups = signupReferralsRaw.map((user) => {
+      const memberships = user.memberships || [];
+
+      return {
+        id: user._id.toString(),
+
+        name: user.name || "",
+        mobile: user.mobile || "",
+        city: user.city || "",
+        source: user.source || null,
+
+        isActive: user.isActive ?? null,
+        membershipStatus: user.membershipStatus || null,
+
+        // Referral source information
+        referredBy: user.referredBy
+          ? user.referredBy.toString()
+          : null,
+
+        invitedByMemberId: user.invitedByMemberId
+          ? user.invitedByMemberId.toString()
+          : null,
+
+        referralType:
+          user.referredBy?.toString() === inviterId.toString()
+            ? "DIRECT_REFERRAL"
+            : "GUEST_INVITATION",
+
+        referralCode: user.referralCode || null,
+
+        createdAt: user.createdAt || null,
+
+        // Membership exists regardless of its status
+        hasBecomeMember: memberships.length > 0,
+
+        membershipCount: memberships.length,
+
+        memberships: memberships.map((m) => ({
+          id: m._id.toString(),
+          plan: m.plan || null,
+          amount: m.amount ?? null,
+          status: m.status || null,
+          startedAt: m.startedAt || null,
+          startDate: m.startDate || null,
+          endDate: m.endDate || null,
+          createdAt: m.createdAt || null,
+        })),
       };
     });
 
     // =====================================================
     // SUMMARY
+    // ORIGINAL INVITE SUMMARY PRESERVED
     // =====================================================
 
     const totalInvites =
@@ -630,14 +556,12 @@ export async function GET() {
 
     const successfulReferrals =
       formattedInvites.filter(
-        (invite) =>
-          invite.successfulReferral
+        (invite) => invite.successfulReferral
       ).length;
 
     const cancelled =
       formattedInvites.filter(
-        (invite) =>
-          invite.status === "CANCELLED"
+        (invite) => invite.status === "CANCELLED"
       ).length;
 
     const pending =
@@ -648,7 +572,30 @@ export async function GET() {
       ).length;
 
     // =====================================================
+    // SIGNUP SUMMARY
+    // =====================================================
+
+    const totalSignups =
+      formattedSignups.length;
+
+    const signupsWithMembership =
+      formattedSignups.filter(
+        (user) => user.hasBecomeMember
+      ).length;
+
+    const signupsWithoutMembership =
+      totalSignups - signupsWithMembership;
+
+    const totalSignupMemberships =
+      formattedSignups.reduce(
+        (total, user) =>
+          total + user.membershipCount,
+        0
+      );
+
+    // =====================================================
     // MILESTONE
+    // ORIGINAL MILESTONE LOGIC PRESERVED
     // =====================================================
 
     let currentMilestone = {
@@ -657,25 +604,19 @@ export async function GET() {
       threshold: 0,
     };
 
-    if (
-      successfulReferrals >= 100
-    ) {
+    if (successfulReferrals >= 100) {
       currentMilestone = {
         key: "AMBASSADOR",
         title: "Purple Ambassador",
         threshold: 100,
       };
-    } else if (
-      successfulReferrals >= 10
-    ) {
+    } else if (successfulReferrals >= 10) {
       currentMilestone = {
         key: "ICON",
         title: "Purple Icon",
         threshold: 10,
       };
-    } else if (
-      successfulReferrals >= 1
-    ) {
+    } else if (successfulReferrals >= 1) {
       currentMilestone = {
         key: "INSPIRER",
         title: "Purple Inspirer",
@@ -689,25 +630,19 @@ export async function GET() {
 
     let nextMilestone = null;
 
-    if (
-      successfulReferrals < 1
-    ) {
+    if (successfulReferrals < 1) {
       nextMilestone = {
         key: "INSPIRER",
         title: "Purple Inspirer",
         threshold: 1,
       };
-    } else if (
-      successfulReferrals < 10
-    ) {
+    } else if (successfulReferrals < 10) {
       nextMilestone = {
         key: "ICON",
         title: "Purple Icon",
         threshold: 10,
       };
-    } else if (
-      successfulReferrals < 100
-    ) {
+    } else if (successfulReferrals < 100) {
       nextMilestone = {
         key: "AMBASSADOR",
         title: "Purple Ambassador",
@@ -724,17 +659,11 @@ export async function GET() {
 
     let progressTarget = 1;
 
-    if (
-      successfulReferrals < 1
-    ) {
+    if (successfulReferrals < 1) {
       progressTarget = 1;
-    } else if (
-      successfulReferrals < 10
-    ) {
+    } else if (successfulReferrals < 10) {
       progressTarget = 10;
-    } else if (
-      successfulReferrals < 100
-    ) {
+    } else if (successfulReferrals < 100) {
       progressTarget = 100;
     } else {
       progressTarget = 100;
@@ -745,9 +674,7 @@ export async function GET() {
         ? Math.min(
             100,
             Math.round(
-              (progressCurrent /
-                progressTarget) *
-                100
+              (progressCurrent / progressTarget) * 100
             )
           )
         : 100;
@@ -755,8 +682,7 @@ export async function GET() {
     const remaining =
       Math.max(
         0,
-        progressTarget -
-          successfulReferrals
+        progressTarget - successfulReferrals
       );
 
     // =====================================================
@@ -768,50 +694,40 @@ export async function GET() {
 
       member: {
         id: member._id.toString(),
-
-        name:
-          member.name || "",
-
-        mobile:
-          member.mobile || "",
-
-        membershipStatus:
-          member.membershipStatus ||
-          null,
+        name: member.name || "",
+        mobile: member.mobile || "",
+        membershipStatus: member.membershipStatus || null,
       },
 
-      invites:
-        formattedInvites,
+      // ORIGINAL INVITES RESPONSE PRESERVED
+      invites: formattedInvites,
+
+      // NEW: SIGNUPS FROM BOTH REFERRAL FIELDS
+      signupReferrals: formattedSignups,
 
       summary: {
+        // ORIGINAL SUMMARY FIELDS
         totalInvites,
-
         registered,
-
         attended,
-
         successfulReferrals,
-
         cancelled,
-
         pending,
+
+        // NEW SIGNUP SUMMARY FIELDS
+        totalSignups,
+        signupsWithMembership,
+        signupsWithoutMembership,
+        totalSignupMemberships,
       },
 
+      // ORIGINAL MILESTONE RESPONSE PRESERVED
       milestone: {
-        current:
-          currentMilestone,
-
-        next:
-          nextMilestone,
-
+        current: currentMilestone,
+        next: nextMilestone,
         progress,
-
-        currentCount:
-          successfulReferrals,
-
-        target:
-          progressTarget,
-
+        currentCount: successfulReferrals,
+        target: progressTarget,
         remaining,
       },
     });
@@ -824,8 +740,7 @@ export async function GET() {
     return NextResponse.json(
       {
         success: false,
-        message:
-          "Unable to load your guest invitations.",
+        message: "Unable to load your guest invitations.",
       },
       { status: 500 }
     );

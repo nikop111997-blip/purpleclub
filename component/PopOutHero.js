@@ -38,7 +38,7 @@ export default function PopOutHero({
           {/* Text */}
           <div className="relative z-20 flex flex-col justify-center px-7 pt-10 sm:px-12 md:max-w-[56%]  md:py-14">
             <h1
-              className={`${bricolage.className} text-[56px] font-extrabold leading-[0.88] tracking-[-0.05em] text-[#d4ff3f] sm:text-[88px] lg:text-[84px]`}
+              className={`${bricolage.className} text-[48px] font-extrabold leading-[0.88] tracking-[-0.05em] text-[#d4ff3f] sm:text-[88px] lg:text-[84px]`}
             >
              Welcome to the Purple Club {name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()}
             </h1>
@@ -49,7 +49,7 @@ export default function PopOutHero({
 
             <a
               href={ctaHref}
-              className="mt-8 inline-flex w-fit items-center border rounded-full bg-[#d4ff3f] px-12 py-4 text-lg sm:text-xl font-bold text-[#000] transition hover:-translate-y-0.5 hover:bg-[#5c3f9e] hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c3f9e]/40"
+              className="mt-8 inline-flex w-fit items-center border rounded-full bg-[#d4ff3f] px-8 sm:px-12 py-4 text-lg sm:text-xl font-bold text-[#000] transition hover:-translate-y-0.5 hover:bg-[#5c3f9e] hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c3f9e]/40"
             >
               {ctaText}
             </a>

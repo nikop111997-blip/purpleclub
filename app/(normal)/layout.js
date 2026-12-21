@@ -3,6 +3,8 @@ import Navbar from "@/component/NavBar";
 import Footer from "@/component/Footer";
 import PageLoader from "@/component/PageLoader";
 import { auth } from "@/lib/auth";
+import CharterCoachReferral from "@/component/CharterCoachReferral";
+import ReferralTracker from "@/component/ReferralTracker";
 
 
 
@@ -13,13 +15,15 @@ export const metadata = {
 
 export default async function Layout({ children }) {
   const session =  await auth()
-  console.log(session)
+ 
   return (
 
 <>
 <PageLoader />
           <Navbar session={session} />
         {children}
+        <CharterCoachReferral />
+        <ReferralTracker />
        <Footer/> 
        
      

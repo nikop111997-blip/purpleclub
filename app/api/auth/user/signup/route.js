@@ -1,5 +1,6 @@
+
 import { NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
+import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import { getDB } from "@/lib/db";
 
@@ -43,7 +44,7 @@ export async function POST(request) {
       );
     }
 
-    if (password.length < 8) {
+    if (typeof password !== "string" || password.length < 8) {
       return NextResponse.json(
         {
           success: false,
@@ -54,6 +55,10 @@ export async function POST(request) {
     }
 
     const db = await getDB();
+
+    // =================================
+    // CHECK EXISTING MEMBER
+    // =================================
 
     const existingMember = await db.collection("members").findOne({
       mobile,
@@ -69,6 +74,51 @@ export async function POST(request) {
       );
     }
 
+    // =================================
+    // REFERRAL COOKIE ATTRIBUTION
+    // =================================
+
+    const cookieStore = await cookies();
+
+    const referralCode = cookieStore
+      .get("member_referral")
+      ?.value
+      ?.trim();
+
+    let referredBy = null;
+    let referralApplied = false;
+
+    if (referralCode) {
+      const referringMember = await db.collection("members").findOne({
+        referralCode,
+        isActive: true,
+      });
+
+      if (referringMember) {
+        const now = new Date();
+
+        const activeMembership = await db
+          .collection("memberships")
+          .findOne({
+            memberId: referringMember._id,
+            plan: "CHARTER_COACH",
+            status: "ACTIVE",
+            charterCoach: true,
+            startDate: { $lte: now },
+            endDate: { $gte: now },
+          });
+
+        if (activeMembership) {
+          referredBy = referringMember._id;
+          referralApplied = true;
+        }
+      }
+    }
+
+    // =================================
+    // CREATE MEMBER
+    // =================================
+
     const hashedPassword = await bcrypt.hash(password, 12);
 
     const now = new Date();
@@ -78,11 +128,12 @@ export async function POST(request) {
       mobile,
       city,
       password: hashedPassword,
+
       isFreePassUsed: false,
       isActive: true,
 
       referralCode: generateReferralCode(),
-      referredBy: null,
+      referredBy,
 
       profile: {
         photo: null,
@@ -127,7 +178,11 @@ export async function POST(request) {
 
     await db.collection("guest_passes").insertOne(freePass);
 
-    return NextResponse.json(
+    // =================================
+    // SUCCESS RESPONSE
+    // =================================
+
+    const response = NextResponse.json(
       {
         success: true,
         message: "Account created successfully",
@@ -136,6 +191,8 @@ export async function POST(request) {
           id: memberId.toString(),
           name,
           mobile,
+          referredBy: referredBy?.toString() || null,
+          referralApplied,
         },
 
         freePass: {
@@ -145,6 +202,20 @@ export async function POST(request) {
       },
       { status: 201 }
     );
+
+    // Clear referral cookie after successful registration
+    if (referralCode) {
+      response.cookies.set("member_referral", "", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 0,
+      });
+    }
+
+    return response;
+
   } catch (error) {
     console.error("USER SIGNUP ERROR:", error);
 

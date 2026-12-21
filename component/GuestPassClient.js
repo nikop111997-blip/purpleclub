@@ -206,7 +206,14 @@ export default function GuestPassClient() {
   };
 
   const invites = data?.invites || [];
-  const successful = summary.successfulReferrals || 0;
+  const signupReferrals = (data?.signupReferrals || []).filter(
+    (user) => user.referralType === "DIRECT_REFERRAL"
+  );
+  // Count direct signup referrals who have become members in the journey too.
+  const signupMembers = signupReferrals.filter(
+    (user) => user.hasBecomeMember
+  ).length;
+  const successful = (summary.successfulReferrals || 0) + signupMembers;
 
   const milestone = useMemo(() => getMilestone(successful), [successful]);
 
@@ -430,7 +437,7 @@ export default function GuestPassClient() {
             <SummaryItem value={summary.totalInvites} label="Invited" />
             <SummaryItem value={summary.attendedGuests} label="Experienced" />
             <SummaryItem
-              value={summary.successfulReferrals}
+              value={successful}
               label="Members"
               highlight
             />
@@ -552,9 +559,9 @@ export default function GuestPassClient() {
               </thead>
 
               <tbody>
-                {filteredInvites.map((invite) => (
+                {filteredInvites.map((invite, index) => (
                   <InviteRow
-                    key={invite.id}
+                    key={`${invite.id}-${index}`}
                     invite={invite}
                     copied={copied === invite.id}
                     onCopy={copyInvite}
@@ -588,13 +595,146 @@ export default function GuestPassClient() {
         )}
       </section>
 
+      {/* ================= SIGNUP REFERRALS ================= */}
+
+      <section className={`${CARD} overflow-hidden`}>
+        <div className="flex flex-col gap-2 border-b border-[#ECE6F3] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div>
+            <h2 className="text-sm font-bold text-[#24112f]">Signup Referrals</h2>
+            <p className="mt-1 text-xs text-[#8a8190]">
+              People who signed up directly using your referral code.
+            </p>
+          </div>
+
+          <span className="w-fit rounded-full bg-[#F1EAF8] px-3 py-1 text-[11px] font-semibold text-[#6a3f9e]">
+            {signupReferrals.length} signups
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 border-b border-[#ECE6F3] p-5 sm:grid-cols-3">
+          <SummaryItem value={signupReferrals.length} label="Total Signups" />
+          <SummaryItem
+            value={signupReferrals.filter((user) => user.hasBecomeMember).length}
+            label="Became Members"
+            highlight
+          />
+          <SummaryItem
+            value={signupReferrals.filter((user) => !user.hasBecomeMember).length}
+            label="Not Members Yet"
+          />
+        </div>
+
+        {signupReferrals.length === 0 ? (
+          <div className="px-6 py-12 text-center">
+            <div className={`mx-auto h-14 w-14 rounded-2xl ${ICON_TILE}`}>
+              <Users size={24} />
+            </div>
+            <h3 className="mt-4 text-lg font-bold text-[#24112f]">
+              No signup referrals yet
+            </h3>
+            <p className="mt-2 text-sm text-[#6f6577]">
+              People who sign up using your referral code will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[850px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#ECE6F3] bg-[#FAF8FD] text-[11px] font-medium text-[#8a8190]">
+                  <Th icon={UserRound}>Name</Th>
+                  <Th icon={Phone}>Mobile</Th>
+                  <Th icon={Tag}>Referral Source</Th>
+                  <Th icon={Check}>Membership</Th>
+                  <Th icon={CalendarDays}>Joined</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {signupReferrals.map((user, index) => (
+                  <tr
+                    key={`${user.id}-${index}`}
+                    className="border-b border-[#F1ECF6] text-xs last:border-b-0 hover:bg-[#FAF8FD]"
+                  >
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2.5">
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                            user.hasBecomeMember ? LIME_TILE : ICON_TILE
+                          }`}
+                        >
+                          {user.hasBecomeMember ? <Check size={15} /> : <UserRound size={15} />}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[#24112f]">
+                            {user.name || "Unknown"}
+                          </p>
+                          <p className="text-[10px] text-[#8a8190]">
+                            {user.city || "City not available"}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-4 text-[#4a4150] tabular-nums">
+                      {user.mobile || "—"}
+                    </td>
+
+                    <td className="px-4 py-4">
+                      <span className="rounded-full bg-[#F1EAF8] px-2.5 py-1 text-[10px] font-semibold text-[#5a3a80]">
+                        Direct Referral
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-4">
+                      <div className="space-y-1">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                            user.hasBecomeMember
+                              ? "bg-[#EDF5C8] text-[#44590d]"
+                              : "bg-[#F1EAF8] text-[#6a3f9e]"
+                          }`}
+                        >
+                          {user.hasBecomeMember ? "Member" : "Not a Member"}
+                        </span>
+
+                        {user.hasBecomeMember && (
+                          <p className="text-[10px] text-[#8a8190]">
+                            {user.membershipCount || user.memberships?.length || 0} membership
+                            {(user.membershipCount || user.memberships?.length || 0) !== 1 ? "s" : ""}
+                          </p>
+                        )}
+
+                        {user.memberships?.map((membership, index) => (
+                          <p key={`${membership.id}-${index}`} className="text-[10px] text-[#6f6577]">
+                            {membership.plan || "Membership"} · {membership.status || "Status unavailable"}
+                          </p>
+                        ))}
+                      </div>
+                    </td>
+
+                    <td className="whitespace-nowrap px-4 py-4 text-[#8a8190]">
+                      {formatDate(user.createdAt)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {signupReferrals.length > 0 && (
+          <div className="border-t border-[#ECE6F3] px-5 py-3 text-[11px] text-[#9a929d]">
+            Showing {signupReferrals.length} signup referrals
+          </div>
+        )}
+      </section>
+
       {/* Hidden QR codes used for PNG download */}
       <div className="pointer-events-none fixed -left-[9999px] top-0">
         {invites
           .filter((invite) => invite.inviteUrl)
-          .map((invite) => (
+          .map((invite, index) => (
             <QRCodeSVG
-              key={invite.id}
+              key={`${invite.id}-${index}`}
               id={`invite-qr-${invite.id}`}
               value={invite.inviteUrl}
               size={1000}

@@ -51,31 +51,41 @@ export async function GET() {
     }
 
     // =====================================================
-    // FIND INSPIRER AUTOMATICALLY
+    // FIND INSPIRER AND COACH AUTOMATICALLY
     // =====================================================
 
     let inspirerName = "";
-
     let coachName = "";
 
-if (user?.coachId) {
-  const coachId = user.coachId;
+    // =====================================================
+    // FIND COACH
+    // =====================================================
 
-  const coachObjectId =
-    coachId instanceof ObjectId
-      ? coachId
-      : ObjectId.isValid(String(coachId))
-        ? new ObjectId(String(coachId))
-        : null;
+    if (user?.coachId) {
+      const coachId = user.coachId;
 
-  if (coachObjectId) {
-    const coach = await db.collection("members").findOne({
-      _id: coachObjectId,
-    });
+      const coachObjectId =
+        coachId instanceof ObjectId
+          ? coachId
+          : ObjectId.isValid(String(coachId))
+            ? new ObjectId(String(coachId))
+            : null;
 
-    coachName = coach?.name || coach?.fullName || "";
-  }
-}
+      if (coachObjectId) {
+        const coach = await db.collection("members").findOne({
+          _id: coachObjectId,
+        });
+
+        coachName = coach?.name || coach?.fullName || "";
+      }
+    }
+
+    // =====================================================
+    // FIND INVITER
+    // Priority:
+    // 1. Guest invitation (guest_invites)
+    // 2. Direct referral (members.referredBy)
+    // =====================================================
 
     const invite = await db
       .collection("guest_invites")
@@ -91,28 +101,42 @@ if (user?.coachId) {
         }
       );
 
-    if (invite?.inviterMemberId) {
-      const inviter = await db
-        .collection("members")
-        .findOne(
+    const inviterId =
+      invite?.inviterMemberId ||
+      user.referredBy ||
+      null;
+
+    if (inviterId) {
+      const inviterObjectId =
+        inviterId instanceof ObjectId
+          ? inviterId
+          : ObjectId.isValid(String(inviterId))
+            ? new ObjectId(String(inviterId))
+            : null;
+
+      if (inviterObjectId) {
+        const inviter = await db.collection("members").findOne(
           {
-            _id: invite.inviterMemberId,
+            _id: inviterObjectId,
           },
           {
             projection: {
               name: 1,
+              fullName: 1,
             },
           }
         );
 
-      if (inviter?.name) {
-        inspirerName = inviter.name;
+        inspirerName =
+          inviter?.name ||
+          inviter?.fullName ||
+          "";
       }
     }
 
-    /*
-     * Fallback to existing database value
-     */
+    // =====================================================
+    // FALLBACK TO EXISTING DATABASE VALUES
+    // =====================================================
 
     if (!inspirerName) {
       inspirerName =
@@ -138,7 +162,10 @@ if (user?.coachId) {
 
         gender: user.gender || "",
 
-         image: user.image || user.profile?.photo || "",
+        image:
+          user.image ||
+          user.profile?.photo ||
+          "",
 
         city: user.city || "",
 
@@ -164,15 +191,12 @@ if (user?.coachId) {
           user.healthFitnessGoal ||
           "",
 
-        // Automatically determined
+        // Supports both invitedBy and referredBy
         invitedBy: inspirerName,
 
-        coachName:
-          coachName ||
-          "",
+        coachName: coachName || "",
 
-        consent:
-          Boolean(user.consent),
+        consent: Boolean(user.consent),
       },
     });
   } catch (error) {

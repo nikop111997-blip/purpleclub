@@ -141,3 +141,7 @@ body {
   position: relative;
   overflow-x: hidden;
 }
+
+.member-dashboard {
+  padding-bottom: 180px;
+}

@@ -39,11 +39,11 @@ export default function CityPage({ city, session }) {
           </p>
         </div>
 
-        <div className="flex flex-col gap-2 md:items-end bg-[#c6f432] p-4 rounded-2xl">
-          <p className={`${bricolage.className} text-6xl font-extrabold tracking-tight text-[#000]`}>
+        <div className="flex flex-col gap-2 md:items-end  p-4 rounded-2xl">
+          <p className={`${bricolage.className} text-6xl font-extrabold tracking-tight text-[#fff]`}>
             {data.count}
           </p>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-black/60">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/60">
             Charter {data.count === 1 ? "Coach" : "Coaches"}
           </p>
         </div>
