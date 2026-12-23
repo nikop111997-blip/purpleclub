@@ -11,7 +11,7 @@ export default function Navbar({ session }) {
   const [open, setOpen] = useState(false);
   const headerRef = useRef(null);
 
-  const ctaHref = session ? "/dashboard" : "#membership";
+  const ctaHref = session ? "/dashboard" : "/auth";
   const ctaLabel = session
     ? "See Your Purple World"
     : "Book your free purple experience";

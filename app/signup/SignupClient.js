@@ -31,7 +31,7 @@ const BUTTON = {
 
 const INPUT =
   "w-full rounded-lg border border-gray-200 px-4 py-3 outline-none placeholder:text-gray-400 focus:border-[#6b3fa0] focus:ring-2 focus:ring-[#6b3fa0]/20";
-
+const YOUTUBE_ID = "V7EhNKvbjJo";
 function CityInput({ value, onChange }) {
   const [cities, setCities] = useState([]);
   const [open, setOpen] = useState(false);
@@ -311,15 +311,31 @@ export default function SignupPageClient() {
   return (
     <main className={`${display.className} grid min-h-screen bg-white text-[#1b0b2e] lg:grid-cols-2`}>
       {/* Left: soft gradient panel */}
-      <section className="m-3 flex min-h-[260px] flex-col justify-between rounded-3xl bg-[#e9ff9e] bg-[radial-gradient(circle_at_70%_60%,#6b3fa0_0%,transparent_55%),radial-gradient(circle_at_20%_25%,#d4ff3f_0%,transparent_60%),radial-gradient(circle_at_20%_95%,#a98bd0_0%,transparent_50%)] p-6 lg:sticky lg:top-3 lg:h-[calc(100vh-1.5rem)] lg:p-10">
-        <p className="text-xl font-bold">The Purple Club</p>
-        <div className="max-w-md rounded-2xl bg-white/70 p-5 backdrop-blur">
-          <p className="text-sm font-medium">You can easily</p>
-          <h2 className="mt-2 text-3xl font-bold leading-tight lg:text-4xl">
-            Move, meditate, fuel and connect every Sunday.
-          </h2>
-        </div>
-      </section>
+     {/* Left: video, gradient overlay, content */}
+<section className="relative isolate m-3 flex min-h-[260px] flex-col justify-between overflow-hidden rounded-3xl bg-[#1b0b2e] p-6 lg:sticky lg:top-3 lg:h-[calc(100vh-1.5rem)] lg:p-10">
+  {/* Video background */}
+  <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden [container-type:size] motion-reduce:hidden">
+    <iframe
+      src={`https://www.youtube-nocookie.com/embed/${YOUTUBE_ID}?autoplay=1&mute=1&loop=1&playlist=${YOUTUBE_ID}&controls=0&disablekb=1&playsinline=1&rel=0`}
+      title="Background video"
+      allow="autoplay; encrypted-media"
+      tabIndex={-1}
+      className="absolute left-1/2 top-1/2 h-[max(100cqh,56.25cqw)] w-[max(100cqw,177.78cqh)] -translate-x-1/2 -translate-y-1/2 scale-125 border-0"
+    />
+  </div>
+
+  {/* Gradient overlay */}
+  <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_70%_60%,#6b3fa0_0%,transparent_55%),radial-gradient(circle_at_20%_25%,#d4ff3f_0%,transparent_60%),radial-gradient(circle_at_20%_95%,#a98bd0_0%,transparent_50%)] opacity-70" />
+
+  {/* Content */}
+  <p className="relative z-10 text-xl font-bold">The Purple Club</p>
+  <div className="relative z-10 max-w-md rounded-2xl bg-white/70 p-5 backdrop-blur">
+    <p className="text-sm font-medium">You can easily</p>
+    <h2 className="mt-2 text-3xl font-bold leading-tight lg:text-4xl">
+      Move, meditate, fuel and connect every Sunday.
+    </h2>
+  </div>
+</section>
 
       {/* Right: form */}
       <section className="flex items-center justify-center px-6 py-10">
@@ -411,7 +427,7 @@ export default function SignupPageClient() {
 
           <p className="mt-6 text-center text-sm text-gray-500">
             Already have an account?{" "}
-            <Link href="/login" className="font-bold text-[#6b3fa0]">
+            <Link href="/auth" className="font-bold text-[#6b3fa0]">
               Login
             </Link>
           </p>
