@@ -400,8 +400,8 @@ export default function SignupPageClient() {
       <section className="flex items-center justify-center px-6 py-10">
         <div className="w-full max-w-md">
           <Image src='/logod.png' alt="purple club logo" height={120} width={120} />
-          <h1 className="mt-4 text-4xl font-bold tracking-tight">
-            {otpOpen ? "Verify your mobile" : "Create an account"}
+          <h1 className="mt-4 text-3xl font-bold tracking-tight">
+            {otpOpen ? "Check WhatsApp for OTP" : "Create an account"}
           </h1>
           <p className="mb-6 mt-2 text-sm text-gray-500">
             {otpOpen

@@ -123,7 +123,7 @@ export default function UserAuthClient() {
       {/* Right: Authentication */}
       <section className="flex items-center justify-center px-6 py-4">
         <div className="w-full max-w-md">
-          <Image src="/logod.png" alt="Purple Club logo" height={72} width={72} priority />
+          <Image src="/logod.png" alt="Purple Club logo" height={144} width={144} priority />
 
           <h1 className="mt-2 text-3xl font-bold tracking-tight">
             {mode === "login" ? "Welcome back" : "Start your journey"}
@@ -177,7 +177,7 @@ export default function UserAuthClient() {
                     type="submit"
                     className={`flex w-full items-center justify-center gap-2 rounded-lg py-3.5 font-bold shadow-xl shadow-[#6b3fa0]/30 transition ${BUTTON}`}
                   >
-                    Send OTP
+                    Send OTP to WhatsApp
                   </button>
                 </form>
               ) : (
