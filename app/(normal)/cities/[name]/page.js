@@ -1,5 +1,6 @@
 import AboutSection from "@/component/city/About"
 import EventsSection from "@/component/city/EventsSection"
+import ExperiencesSection from "@/component/city/ExperiencesSection"
 import FoundingMembers from "@/component/city/FoundingMembers"
 import GallerySection from "@/component/city/GallerySection"
 import CityPage from "@/component/Mem"
@@ -18,7 +19,7 @@ export default async function Page({params}){
           
 
 <CityPage city={name} session={session} />
-<AboutSection name={name} session={session}/>
+{name==='kota' && <ExperiencesSection name={name} session={session} />}
 
         </div>
     )

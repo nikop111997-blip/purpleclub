@@ -32,7 +32,6 @@ export async function GET(request) {
       memberId: member._id,
       plan: "CHARTER_COACH",
       status: "ACTIVE",
-      charterCoach: true,
       startDate: { $lte: new Date() },
       endDate: { $gte: new Date() },
     });

@@ -7,6 +7,7 @@ import { signIn } from "next-auth/react";
 import { Bricolage_Grotesque } from "next/font/google";
 import { AlertCircle, Asterisk, Check, Eye, EyeOff, Gift, Loader2 } from "lucide-react";
 import Image from "next/image";
+import MobileOtpVerification from "@/component/MobileOtpVerification";
 
 const display = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -23,6 +24,7 @@ const FIELDS = [
 
 const BUTTON = {
   idle: { text: "Create account", style: "bg-[#1b0b2e] text-[#d4ff3f] hover:bg-[#6b3fa0]" },
+  checking: { text: "Checking number...", style: "bg-[#6b3fa0] text-white", Icon: Loader2, spin: true },
   processing: { text: "Creating account...", style: "bg-[#6b3fa0] text-white", Icon: Loader2, spin: true },
   signing: { text: "Signing you in...", style: "bg-[#6b3fa0] text-[#d4ff3f]", Icon: Loader2, spin: true },
   success: { text: "Success! Opening dashboard", style: "bg-[#d4ff3f] text-[#1b0b2e]", Icon: Check },
@@ -32,6 +34,7 @@ const BUTTON = {
 const INPUT =
   "w-full rounded-lg border border-gray-200 px-4 py-3 outline-none placeholder:text-gray-400 focus:border-[#6b3fa0] focus:ring-2 focus:ring-[#6b3fa0]/20";
 const YOUTUBE_ID = "V7EhNKvbjJo";
+
 function CityInput({ value, onChange }) {
   const [cities, setCities] = useState([]);
   const [open, setOpen] = useState(false);
@@ -166,6 +169,9 @@ export default function SignupPageClient() {
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
   const [referralStatus, setReferralStatus] = useState("checking");
+  const [otpOpen, setOtpOpen] = useState(false);
+  const [otpPurpose, setOtpPurpose] = useState("registration");
+  const [notice, setNotice] = useState("");
 
   // Capture referral cookie before signup
   useEffect(() => {
@@ -200,15 +206,18 @@ export default function SignupPageClient() {
     };
   }, [referralCode]);
 
-  const busy = ["processing", "signing", "success"].includes(status);
+  const busy = ["checking", "processing", "signing", "success"].includes(status);
 
+  // Errors always bring the user back to the form
   const fail = (message) => {
+    setOtpOpen(false);
     setError(message);
     setStatus("error");
   };
 
   const handleChange = (e) => {
     setStatus((prev) => (prev === "error" ? "idle" : prev));
+    if (busy) return; // keep the number unchanged while it is being checked
     const { name, value } = e.target;
 
     setForm((prev) => ({
@@ -219,10 +228,12 @@ export default function SignupPageClient() {
     }));
   };
 
+  // Step 1: validate the form, check the number, then open OTP verification
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (busy) return;
     setError("");
+    setNotice("");
 
     if (form.mobile.length !== 10) {
       fail("Enter a valid 10 digit mobile number.");
@@ -244,13 +255,44 @@ export default function SignupPageClient() {
       return;
     }
 
+    setStatus("checking");
+
+    try {
+      const res = await fetch("/api/auth/user/check-mobile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobile: form.mobile }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Unable to check your number.");
+      }
+
+      if (data.registered) {
+        fail("This number is already registered. Please log in instead.");
+        return;
+      }
+
+      setStatus("idle");
+      setOtpOpen(true);
+    } catch (err) {
+      fail(err.message || "Unable to check your number.");
+    }
+  };
+
+  // Step 2: registration OTP is verified; create the member account.
+  const createAccount = async ({ verificationToken }) => {
     setStatus("processing");
+    setError("");
+    setNotice("");
 
     try {
       // Ensure the referral cookie is set before signup.
       if (referralCode && referralStatus === "valid") {
         const trackingResponse = await fetch(
-          `/api/referral/track?ref=${encodeURIComponent(referralCode)}`
+          `/api/referral/track?ref=${encodeURIComponent(referralCode)}`,
+          { credentials: "same-origin" }
         );
 
         const trackingData = await trackingResponse.json();
@@ -262,47 +304,65 @@ export default function SignupPageClient() {
 
       const response = await fetch("/api/auth/user/signup", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({
           name: form.name.trim(),
           mobile: form.mobile,
           city: form.city.trim(),
           password: form.password,
+          verificationToken,
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
         throw new Error(data.message || "Signup failed.");
       }
 
-      setStatus("signing");
+      // Registration proof is purpose=registration. It cannot be used to log in.
+      // Request a separate purpose=login OTP for the newly created member.
+      setOtpPurpose("login");
+      setStatus("idle");
+      setNotice("Account created successfully. Verify your mobile once more to sign in.");
+      setOtpOpen(true);
+    } catch (err) {
+      setError(err.message || "Something went wrong while creating your account.");
+      setStatus("error");
+    }
+  };
 
-      // Automatically sign in with the credentials used during signup.
-      const loginResult = await signIn("user-credentials", {
+  // Step 3: consume the one-time login proof through the Auth.js user-otp provider.
+  const completeAutoLogin = async ({ verificationToken }) => {
+    setStatus("signing");
+    setError("");
+    setNotice("");
+
+    try {
+      const loginResult = await signIn("user-otp", {
         mobile: form.mobile,
-        password: form.password,
+        verificationToken,
         redirect: false,
-        callbackUrl: "/",
+        callbackUrl: "/dashboard",
       });
 
       if (loginResult?.error || !loginResult?.ok) {
-        fail(
-          "Your account was created, but automatic login failed. Please log in with your mobile number and password."
+        throw new Error(
+          "Your account was created, but automatic login failed. Please log in from the login page."
         );
-        return;
       }
 
       setStatus("success");
-      // Short pause so the success state is visible
-      await new Promise((resolve) => setTimeout(resolve, 900));
+      await new Promise((resolve) => setTimeout(resolve, 600));
       router.replace("/dashboard");
       router.refresh();
     } catch (err) {
-      fail(err.message || "Something went wrong.");
+      // Keep the account. Do not send the user back through registration.
+      setOtpOpen(false);
+      setOtpPurpose("registration");
+      setStatus("error");
+      setError(err.message || "Automatic login failed. Please log in.");
     }
   };
 
@@ -310,40 +370,43 @@ export default function SignupPageClient() {
 
   return (
     <main className={`${display.className} grid min-h-screen bg-white text-[#1b0b2e] lg:grid-cols-2`}>
-      {/* Left: soft gradient panel */}
-     {/* Left: video, gradient overlay, content */}
-<section className="relative isolate m-3 flex min-h-[260px] flex-col justify-between overflow-hidden rounded-3xl bg-[#1b0b2e] p-6 lg:sticky lg:top-3 lg:h-[calc(100vh-1.5rem)] lg:p-10">
-  {/* Video background */}
-  <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden [container-type:size] motion-reduce:hidden">
-    <iframe
-      src={`https://www.youtube-nocookie.com/embed/${YOUTUBE_ID}?autoplay=1&mute=1&loop=1&playlist=${YOUTUBE_ID}&controls=0&disablekb=1&playsinline=1&rel=0`}
-      title="Background video"
-      allow="autoplay; encrypted-media"
-      tabIndex={-1}
-      className="absolute left-1/2 top-1/2 h-[max(100cqh,56.25cqw)] w-[max(100cqw,177.78cqh)] -translate-x-1/2 -translate-y-1/2 scale-125 border-0"
-    />
-  </div>
+      {/* Left: video, gradient overlay, content */}
+      <section className="relative isolate m-3 flex min-h-[260px] flex-col justify-between overflow-hidden rounded-3xl bg-[#1b0b2e] p-6 lg:sticky lg:top-3 lg:h-[calc(100vh-1.5rem)] lg:p-10">
+        {/* Video background */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden [container-type:size] motion-reduce:hidden">
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${YOUTUBE_ID}?autoplay=1&mute=1&loop=1&playlist=${YOUTUBE_ID}&controls=0&disablekb=1&playsinline=1&rel=0`}
+            title="Background video"
+            allow="autoplay; encrypted-media"
+            tabIndex={-1}
+            className="absolute left-1/2 top-1/2 h-[max(100cqh,56.25cqw)] w-[max(100cqw,177.78cqh)] -translate-x-1/2 -translate-y-1/2 scale-125 border-0"
+          />
+        </div>
 
-  {/* Gradient overlay */}
-  <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_70%_60%,#6b3fa0_0%,transparent_55%),radial-gradient(circle_at_20%_25%,#d4ff3f_0%,transparent_60%),radial-gradient(circle_at_20%_95%,#a98bd0_0%,transparent_50%)] opacity-70" />
+        {/* Gradient overlay */}
+        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_70%_60%,#6b3fa0_0%,transparent_55%),radial-gradient(circle_at_20%_25%,#d4ff3f_0%,transparent_60%),radial-gradient(circle_at_20%_95%,#a98bd0_0%,transparent_50%)] opacity-70" />
 
-  {/* Content */}
-  <p className="relative z-10 text-xl font-bold">The Purple Club</p>
-  <div className="relative z-10 max-w-md rounded-2xl bg-white/70 p-5 backdrop-blur">
-    <p className="text-sm font-medium">You can easily</p>
-    <h2 className="mt-2 text-3xl font-bold leading-tight lg:text-4xl">
-      Move, meditate, fuel and connect every Sunday.
-    </h2>
-  </div>
-</section>
+        {/* Content */}
+        <p className="relative z-10 text-xl font-bold">The Purple Club</p>
+        <div className="relative z-10 max-w-md rounded-2xl bg-white/70 p-5 backdrop-blur">
+          <p className="text-sm font-medium">You can easily</p>
+          <h2 className="mt-2 text-3xl font-bold leading-tight lg:text-4xl">
+            Move, meditate, fuel and connect every Sunday.
+          </h2>
+        </div>
+      </section>
 
       {/* Right: form */}
       <section className="flex items-center justify-center px-6 py-10">
         <div className="w-full max-w-md">
           <Image src='/logod.png' alt="purple club logo" height={120} width={120} />
-          <h1 className="mt-4 text-4xl font-bold tracking-tight">Create an account</h1>
+          <h1 className="mt-4 text-4xl font-bold tracking-tight">
+            {otpOpen ? "Verify your mobile" : "Create an account"}
+          </h1>
           <p className="mb-6 mt-2 text-sm text-gray-500">
-            Your community. Your journey. Your transformation.
+            {otpOpen
+              ? "Enter the 6-digit code to finish creating your account."
+              : "Your community. Your journey. Your transformation."}
           </p>
 
           {referralCode && (
@@ -371,59 +434,91 @@ export default function SignupPageClient() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
-            {FIELDS.map(({ label, type, ...field }) => (
-              <div
-                key={field.name}
-                className={["mobile", "city"].includes(field.name) ? "" : "sm:col-span-2"}
-              >
-                <label htmlFor={field.name} className="mb-1.5 block text-sm font-medium">
-                  {label}
-                </label>
-                {field.name === "city" ? (
-                  <CityInput
-                    value={form.city}
-                    onChange={(city) => {
-                      setForm((prev) => ({ ...prev, city }));
-                      setStatus((prev) => (prev === "error" ? "idle" : prev));
-                    }}
-                  />
-                ) : (
-                <div className="relative">
-                  <input
-                    {...field}
-                    id={field.name}
-                    type={type === "password" && showPassword ? "text" : type}
-                    value={form[field.name]}
-                    onChange={handleChange}
-                    required
-                    className={`${INPUT} ${type === "password" ? "pr-11" : ""}`}
-                  />
-                  {type === "password" && (
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? "Hide passwords" : "Show passwords"}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
-                    >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
+          {notice && (
+            <div role="status" className="mb-5 rounded-xl bg-green-50 p-3 text-sm text-green-700">
+              {notice}
+            </div>
+          )}
+
+          {otpOpen ? (
+            <>
+              <MobileOtpVerification
+                key={`${otpPurpose}-${form.mobile}`}
+                embedded
+                purpose={otpPurpose}
+                mobile={form.mobile}
+                lockMobile
+                onVerified={otpPurpose === "registration" ? createAccount : completeAutoLogin}
+                onCancel={() => {
+                  setOtpOpen(false);
+                  setOtpPurpose("registration");
+                  setStatus("idle");
+                  setNotice("");
+                }}
+              />
+
+              {busy && (
+                <p role="status" className={`mt-4 flex items-center justify-center gap-2 rounded-lg py-3.5 font-bold ${style}`}>
+                  {Icon && <Icon size={18} className={spin ? "animate-spin" : ""} />}
+                  {text}
+                </p>
+              )}
+            </>
+          ) : (
+            <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+              {FIELDS.map(({ label, type, ...field }) => (
+                <div
+                  key={field.name}
+                  className={["mobile", "city"].includes(field.name) ? "" : "sm:col-span-2"}
+                >
+                  <label htmlFor={field.name} className="mb-1.5 block text-sm font-medium">
+                    {label}
+                  </label>
+                  {field.name === "city" ? (
+                    <CityInput
+                      value={form.city}
+                      onChange={(city) => {
+                        setForm((prev) => ({ ...prev, city }));
+                        setStatus((prev) => (prev === "error" ? "idle" : prev));
+                      }}
+                    />
+                  ) : (
+                    <div className="relative">
+                      <input
+                        {...field}
+                        id={field.name}
+                        type={type === "password" && showPassword ? "text" : type}
+                        value={form[field.name]}
+                        onChange={handleChange}
+                        required
+                        className={`${INPUT} ${type === "password" ? "pr-11" : ""}`}
+                      />
+                      {type === "password" && (
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={showPassword ? "Hide passwords" : "Show passwords"}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+                        >
+                          {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
-                )}
-              </div>
-            ))}
+              ))}
 
-            <button
-              type="submit"
-              disabled={busy || referralStatus === "checking"}
-              aria-live="polite"
-              className={`flex w-full items-center justify-center gap-2 rounded-lg py-3.5 font-bold shadow-xl shadow-[#6b3fa0]/30 transition disabled:cursor-not-allowed sm:col-span-2 ${style}`}
-            >
-              {Icon && <Icon size={18} className={spin ? "animate-spin" : ""} />}
-              {text}
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={busy || referralStatus === "checking"}
+                aria-live="polite"
+                className={`flex w-full items-center justify-center gap-2 rounded-lg py-3.5 font-bold shadow-xl shadow-[#6b3fa0]/30 transition disabled:cursor-not-allowed sm:col-span-2 ${style}`}
+              >
+                {Icon && <Icon size={18} className={spin ? "animate-spin" : ""} />}
+                {text}
+              </button>
+            </form>
+          )}
 
           <p className="mt-6 text-center text-sm text-gray-500">
             Already have an account?{" "}

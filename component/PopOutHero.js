@@ -32,7 +32,7 @@ export default function PopOutHero({
     >
       <div className="relative mx-auto max-w-[1400px]">
         {/* Lime card (no overflow-hidden here, so the person can pop out) */}
-        <div className="relative min-h-[660px] rounded-[28px] bg-[#5c3f9e] border-2 border-white/20 backdrop-blur-2xl shadow-2xl  md:min-h-[480px]">
+        <div className="relative min-h-[660px]  bg-[#5c3f9e] backdrop-blur-2xl  md:min-h-[480px]">
        
 
           {/* Text */}

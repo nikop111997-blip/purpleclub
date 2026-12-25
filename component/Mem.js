@@ -49,7 +49,7 @@ export default function CityPage({ city, session }) {
         </div>
       </div>
 
-      <div className="mx-auto mt-12 grid max-w-[1400px] grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mx-auto mt-12 grid max-w-[1400px] grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
         {data.members.map((m) => (
           // Same data MemberCard receives: name, city, photo, plan
           <ProfileCard key={m.id} {...m} city={m.city || data.city} session={session} />

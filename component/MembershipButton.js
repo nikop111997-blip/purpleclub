@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { signIn } from "next-auth/react";
+import MobileOtpVerification from "@/component/MobileOtpVerification";
 
 import {
   X,
@@ -238,6 +239,8 @@ export default function MembershipButton({
   // "login" | "signup" | "welcome" | "checkout"
   const [activeModal, setActiveModal] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [otpMobile, setOtpMobile] = useState("");
+  const [signupFreePass, setSignupFreePass] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -510,11 +513,6 @@ export default function MembershipButton({
   // INPUT HANDLERS
   // =========================================
 
-  function updateLogin(e) {
-    setLogin((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-    setError("");
-  }
-
   function updateSignup(e) {
     setSignup((prev) => ({ ...prev, [e.target.name]: e.target.value }));
     setError("");
@@ -527,7 +525,7 @@ export default function MembershipButton({
   }
 
   // =========================================
-  // LOGIN
+  // OTP LOGIN
   // =========================================
 
   async function handleLogin(e) {
@@ -540,39 +538,38 @@ export default function MembershipButton({
       return;
     }
 
-    if (!login.password) {
-      setError("Enter your password.");
-      return;
-    }
+    setOtpMobile(login.mobile);
+    setLoading(false);
+    setActiveModal("login-otp");
+  }
 
+  async function completeOtpLogin({ mobile, verificationToken }) {
     setLoading(true);
+    setError("");
 
     try {
-      const result = await signIn("user-credentials", {
-        mobile: login.mobile,
-        password: login.password,
+      const result = await signIn("user-otp", {
+        mobile: mobile || otpMobile,
+        verificationToken,
         redirect: false,
+        callbackUrl: "/dashboard",
       });
 
-      if (result?.error || result?.ok === false) {
-        setError("Invalid mobile number or password.");
-        setLoading(false);
-        return;
+      if (result?.error || !result?.ok) {
+        throw new Error("OTP verified, but login failed. Please request a new OTP.");
       }
 
       saveResumeFlag();
-
-      // Keep loading = true while the page refreshes
       window.location.reload();
     } catch (err) {
-      console.error("Membership login error:", err);
-      setError("Unable to login. Please try again.");
+      console.error("Membership OTP login error:", err);
+      setError(err.message || "Unable to login. Please try again.");
       setLoading(false);
     }
   }
 
   // =========================================
-  // SIGNUP -> auto login -> welcome -> checkout
+  // SIGNUP -> registration OTP -> account -> login OTP -> welcome
   // =========================================
 
   function continueToCheckout() {
@@ -597,6 +594,36 @@ export default function MembershipButton({
       return;
     }
 
+    // Check the mobile number before sending a registration OTP.
+    // If it is already registered, keep the signup form open so the
+    // user can edit the number or switch to login.
+    setLoading(true);
+    try {
+      const checkResponse = await fetch("/api/auth/user/check-mobile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobile: signup.mobile }),
+      });
+      const checkData = await checkResponse.json().catch(() => ({}));
+
+      if (!checkResponse.ok || !checkData.success) {
+        throw new Error(checkData.message || "Unable to check this mobile number.");
+      }
+
+      if (checkData.registered) {
+        setError("This mobile number is already registered. Edit the number below or log in with this number.");
+        setLoading(false);
+        requestAnimationFrame(() => document.getElementById("su-mobile")?.focus());
+        return;
+      }
+    } catch (err) {
+      setError(err.message || "Unable to check this mobile number. Please try again.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(false);
+
     if (!signupCity) {
       setError("Search and select your city from the list.");
       return;
@@ -607,58 +634,74 @@ export default function MembershipButton({
       return;
     }
 
+    setOtpMobile(signup.mobile);
+    setLoading(false);
+    setActiveModal("signup-otp");
+  }
+
+  async function createAccountAfterOtp({ verificationToken }) {
     setLoading(true);
+    setError("");
 
     try {
-      // 1. Create the account
       const response = await fetch("/api/auth/user/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name,
+          name: signup.name.trim(),
           mobile: signup.mobile,
           city: signupCity.city,
           state: signupCity.state,
           cityId: signupCity.id,
           password: signup.password,
+          verificationToken,
         }),
       });
 
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
-        setError(data.message || "Unable to create your account.");
-        setLoading(false);
-        return;
+        throw new Error(data.message || "Unable to create your account.");
       }
 
-      // 2. Log the new member in right away
-      const result = await signIn("user-credentials", {
-        mobile: signup.mobile,
-        password: signup.password,
+      setSignupFreePass(data.freePass || null);
+      setFreePass(data.freePass || null);
+      setOtpMobile(signup.mobile);
+      setNotice("Account created. Verify one more OTP to sign in securely.");
+      setActiveModal("signup-login-otp");
+    } catch (err) {
+      console.error("Membership signup error:", err);
+      setError(err.message || "Unable to create your account. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function completeSignupLogin({ mobile, verificationToken }) {
+    setLoading(true);
+    setError("");
+
+    try {
+      const result = await signIn("user-otp", {
+        mobile: mobile || signup.mobile,
+        verificationToken,
         redirect: false,
+        callbackUrl: "/dashboard",
       });
 
-      if (result?.error || result?.ok === false) {
-        // Account exists, only the auto-login failed
-        setLogin({ mobile: signup.mobile, password: "" });
-        setNotice("Account created! Login to continue.");
-        setActiveModal("login");
-        setLoading(false);
-        return;
+      if (result?.error || !result?.ok) {
+        throw new Error("Your account was created, but sign-in failed. Please try again.");
       }
 
-      // 3. Celebrate, then reload straight into checkout
       saveResumeFlag();
-      setFreePass(data.freePass || null);
+      setFreePass(signupFreePass);
       setActiveModal("welcome");
-
       reloadTimer.current = setTimeout(() => {
         window.location.reload();
       }, WELCOME_DELAY);
     } catch (err) {
-      console.error("Membership signup error:", err);
-      setError("Unable to create your account. Please try again.");
+      console.error("Membership signup OTP login error:", err);
+      setError(err.message || "Unable to sign in. Please try again.");
       setLoading(false);
     }
   }
@@ -808,8 +851,10 @@ export default function MembershipButton({
               aria-label={
                 activeModal === "login"
                   ? "Login to continue"
-                  : activeModal === "signup"
+                  : activeModal === "signup" || activeModal === "signup-otp" || activeModal === "signup-login-otp"
                   ? "Create your account"
+                  : activeModal === "login-otp"
+                  ? "Verify your mobile number"
                   : activeModal === "welcome"
                   ? "Welcome to Purple Community"
                   : "Complete your membership"
@@ -877,29 +922,9 @@ export default function MembershipButton({
                         </div>
                       </div>
 
-                      <div>
-                        <label htmlFor="mb-password" className={labelClass}>
-                          Password
-                        </label>
-                        <div className="relative">
-                          <LockKeyhole size={17} className={iconClass} />
-                          <input
-                            id="mb-password"
-                            name="password"
-                            type={showPassword ? "text" : "password"}
-                            value={login.password}
-                            onChange={updateLogin}
-                            placeholder="Enter your password"
-                            autoComplete="current-password"
-                            className={`${inputClass} pl-10 pr-11`}
-                            required
-                          />
-                          <PasswordToggle
-                            shown={showPassword}
-                            onToggle={togglePassword}
-                          />
-                        </div>
-                      </div>
+                      <p className="text-xs font-semibold text-[#24112f]/65">
+                        We will send a one-time password to your mobile number.
+                      </p>
                     </form>
 
                     <button
@@ -925,7 +950,7 @@ export default function MembershipButton({
                       {loading ? (
                         <>
                           <Loader2 size={18} className="animate-spin" />
-                          Signing you in...
+                          Sending login OTP...
                         </>
                       ) : (
                         <>
@@ -934,6 +959,81 @@ export default function MembershipButton({
                         </>
                       )}
                     </button>
+                  </div>
+                </>
+              )}
+
+              {/* =================== LOGIN OTP =================== */}
+
+              {activeModal === "login-otp" && (
+                <>
+                  <Header
+                    icon={ShieldCheck}
+                    title="Verify your mobile"
+                    subtitle="Enter the 6-digit OTP sent to your mobile number."
+                  />
+                  <div className="flex-1 overflow-y-auto p-5 sm:p-7">
+                    <MobileOtpVerification
+                      key={`membership-login-${otpMobile}`}
+                      embedded
+                      purpose="login"
+                      mobile={otpMobile}
+                      lockMobile
+                      onVerified={completeOtpLogin}
+                      onCancel={() => setActiveModal("login")}
+                    />
+                    <ErrorBox error={error} />
+                  </div>
+                </>
+              )}
+
+              {/* =================== SIGNUP OTP =================== */}
+
+              {activeModal === "signup-otp" && (
+                <>
+                  <Header
+                    icon={ShieldCheck}
+                    title="Verify your number"
+                    subtitle="Verify your mobile number to create your membership account."
+                  />
+                  <div className="flex-1 overflow-y-auto p-5 sm:p-7">
+                    <MobileOtpVerification
+                      key={`membership-registration-${otpMobile}`}
+                      embedded
+                      purpose="registration"
+                      mobile={otpMobile}
+                      lockMobile
+                      onVerified={createAccountAfterOtp}
+                      onCancel={() => setActiveModal("signup")}
+                    />
+                    <ErrorBox error={error} />
+                  </div>
+                </>
+              )}
+
+              {/* =================== SIGNUP LOGIN OTP =================== */}
+
+              {activeModal === "signup-login-otp" && (
+                <>
+                  <Header
+                    icon={ShieldCheck}
+                    title="Account created!"
+                    subtitle="Verify one final OTP to sign in and continue to checkout."
+                  />
+                  <div className="flex-1 overflow-y-auto p-5 sm:p-7">
+                    <MobileOtpVerification
+                      key={`membership-signup-login-${otpMobile}`}
+                      embedded
+                      purpose="login"
+                      mobile={otpMobile}
+                      lockMobile
+                      onVerified={completeSignupLogin}
+                      onCancel={() => {
+                        setActiveModal("login");
+                        setLogin({ mobile: otpMobile, password: "" });
+                      }}
+                    />
+                    <ErrorBox error={error} />
                   </div>
                 </>
               )}
@@ -1004,6 +1104,9 @@ export default function MembershipButton({
                           />
                         </div>
                       </div>
+                      <p className="-mt-2 text-xs font-medium text-[#24112f]/60">
+                        We’ll check whether this number is already registered before sending an OTP. If it is, you can edit it here.
+                      </p>
 
                       <div className="relative">
                         <label htmlFor="su-city" className={labelClass}>

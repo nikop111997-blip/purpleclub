@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { auth } from "@/lib/auth";
@@ -19,16 +20,28 @@ async function findMember(db, user) {
   for (const value of ids) {
     const stringValue = String(value);
     const objectId = asObjectId(stringValue);
+
     const clauses = [{ _id: stringValue }];
     if (objectId) clauses.push({ _id: objectId });
 
-    const member = await db.collection("members").findOne({ $or: clauses });
+    const member = await db.collection("members").findOne({
+      $or: clauses,
+    });
+
     if (member) return member;
   }
 
   if (user?.email) {
+    const escapedEmail = String(user.email).replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+
     return db.collection("members").findOne({
-      email: { $regex: `^${String(user.email).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" },
+      email: {
+        $regex: `^${escapedEmail}$`,
+        $options: "i",
+      },
     });
   }
 
@@ -38,22 +51,52 @@ async function findMember(db, user) {
 function memberIdConditions(memberId) {
   const stringId = String(memberId);
   const objectId = asObjectId(stringId);
+
   const conditions = [{ memberId: stringId }];
-  if (objectId) conditions.push({ memberId: objectId });
+
+  if (objectId) {
+    conditions.push({ memberId: objectId });
+  }
+
   return conditions;
+}
+
+function getEligibleBenefits(membership) {
+  const kit = membership?.purpleKit || {};
+  const assessment = membership?.bodyAssessment || {};
+  const firstBenefits = membership?.firstMembershipBenefits || {};
+
+  return {
+    tshirt:
+      (kit.included === true && kit.tshirtIncluded !== false) ||
+      firstBenefits.tshirt === true,
+
+    shaker:
+      (kit.included === true && kit.shakerIncluded !== false) ||
+      firstBenefits.shaker === true,
+
+    bodyAssessment:
+      assessment.included === true ||
+      firstBenefits.bodyAssessment === true,
+  };
 }
 
 export async function POST(request) {
   try {
     const session = await auth();
+
     if (!session?.user) {
       return NextResponse.json(
-        { success: false, message: "Please sign in." },
+        {
+          success: false,
+          message: "Please sign in.",
+        },
         { status: 401 }
       );
     }
 
     const body = await request.json();
+
     const membershipObjectId = asObjectId(body?.membershipId);
     const items = body?.items;
 
@@ -61,20 +104,32 @@ export async function POST(request) {
       !membershipObjectId ||
       !Array.isArray(items) ||
       items.length === 0 ||
-      items.some((item) => typeof item !== "string" || !ALLOWED_ITEMS.has(item)) ||
+      items.some(
+        (item) =>
+          typeof item !== "string" ||
+          !ALLOWED_ITEMS.has(item)
+      ) ||
       new Set(items).size !== items.length
     ) {
       return NextResponse.json(
-        { success: false, message: "Invalid benefit confirmation request." },
+        {
+          success: false,
+          message: "Invalid benefit confirmation request.",
+        },
         { status: 400 }
       );
     }
 
     const db = await getDB();
+
     const member = await findMember(db, session.user);
+
     if (!member?._id) {
       return NextResponse.json(
-        { success: false, message: "Member profile not found." },
+        {
+          success: false,
+          message: "Member profile not found.",
+        },
         { status: 404 }
       );
     }
@@ -86,33 +141,40 @@ export async function POST(request) {
 
     if (!membership) {
       return NextResponse.json(
-        { success: false, message: "Membership not found for this account." },
+        {
+          success: false,
+          message: "Membership not found for this account.",
+        },
         { status: 404 }
       );
     }
 
-    const kit = membership.purpleKit || {};
-    const assessment = membership.bodyAssessment || {};
-    const eligible = {
-      tshirt: kit.included === true && kit.tshirtIncluded !== false,
-      shaker: kit.included === true && kit.shakerIncluded !== false,
-      bodyAssessment: assessment.included === true,
-    };
+    // Check both regular membership benefits and first-membership benefits.
+    const eligible = getEligibleBenefits(membership);
 
-    const ineligible = items.find((item) => !eligible[item]);
+    const ineligible = items.find(
+      (item) => eligible[item] !== true
+    );
+
     if (ineligible) {
       return NextResponse.json(
-        { success: false, message: `${ineligible} is not included in this membership.` },
+        {
+          success: false,
+          message: `${ineligible} is not included in this membership.`,
+          eligibleBenefits: eligible,
+        },
         { status: 400 }
       );
     }
 
     const now = new Date();
+
     const members = db.collection("members");
     const memberships = db.collection("memberships");
+
     const saved = [];
 
-    // Member-level flags make the confirmation permanent across renewals and later memberships.
+    // Save permanent member-level receipt confirmations.
     for (const item of items) {
       const memberResult = await members.updateOne(
         {
@@ -142,7 +204,10 @@ export async function POST(request) {
       }
 
       await memberships.updateOne(
-        { _id: membership._id, $or: memberIdConditions(member._id) },
+        {
+          _id: membership._id,
+          $or: memberIdConditions(member._id),
+        },
         {
           $set: {
             [`receiptConfirmations.${item}`]: {
@@ -154,23 +219,42 @@ export async function POST(request) {
           },
         }
       );
+
       saved.push(item);
     }
 
-    const updatedMember = await members.findOne({ _id: member._id });
-    const updatedMembership = await memberships.findOne({ _id: membership._id });
+    const updatedMember = await members.findOne({
+      _id: member._id,
+    });
+
+    const updatedMembership = await memberships.findOne({
+      _id: membership._id,
+    });
 
     return NextResponse.json({
       success: true,
       message: "Benefit receipt confirmations saved permanently.",
+
       benefitReceipts: updatedMember?.benefitReceipts || {},
-      receiptConfirmations: updatedMembership?.receiptConfirmations || {},
+
+      receiptConfirmations:
+        updatedMembership?.receiptConfirmations || {},
+
+      eligibleBenefits: eligible,
+
       saved,
     });
   } catch (error) {
-    console.error("MEMBERSHIP RECEIPT CONFIRMATION ERROR:", error);
+    console.error(
+      "MEMBERSHIP RECEIPT CONFIRMATION ERROR:",
+      error
+    );
+
     return NextResponse.json(
-      { success: false, message: "Unable to save benefit confirmations." },
+      {
+        success: false,
+        message: "Unable to save benefit confirmations.",
+      },
       { status: 500 }
     );
   }

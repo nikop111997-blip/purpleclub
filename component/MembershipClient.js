@@ -142,7 +142,9 @@ const BENEFIT_DEFS = [
     title: "Purple shaker",
     note: "Tick once you have it in hand",
     icon: Package,
-    included: (m) => m.purpleKit?.included === true && m.purpleKit?.shakerIncluded !== false,
+    included: (m) =>
+      (m.purpleKit?.included === true && m.purpleKit?.shakerIncluded !== false) ||
+      m.firstMembershipBenefits?.shaker === true,
     collected: (m) => m.purpleKit?.shaker === true,
   },
   {

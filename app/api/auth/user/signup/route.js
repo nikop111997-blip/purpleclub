@@ -103,7 +103,6 @@ export async function POST(request) {
             memberId: referringMember._id,
             plan: "CHARTER_COACH",
             status: "ACTIVE",
-            charterCoach: true,
             startDate: { $lte: now },
             endDate: { $gte: now },
           });

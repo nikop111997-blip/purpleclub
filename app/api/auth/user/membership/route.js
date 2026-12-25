@@ -40,6 +40,8 @@ function serializeMembership(membership, now) {
       tshirt: membership.firstMembershipBenefits?.tshirt === true,
       bodyAssessment:
         membership.firstMembershipBenefits?.bodyAssessment === true,
+        shaker:
+        membership.firstMembershipBenefits?.shaker === true,
     },
 
     purpleKit: {
