@@ -30,6 +30,7 @@ export default function UserAuthClient() {
   );
   const [mobile, setMobile] = useState("");
   const [otpStep, setOtpStep] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitState, setSubmitState] = useState("idle");
   const [error, setError] = useState("");
@@ -41,8 +42,10 @@ export default function UserAuthClient() {
     }
   }, [searchParams]);
 
-  function handleContinue(event) {
+  // Send the OTP only if the number is registered
+  async function handleContinue(event) {
     event.preventDefault();
+    if (checking) return;
     setError("");
 
     if (!/^\d{10}$/.test(mobile)) {
@@ -50,7 +53,32 @@ export default function UserAuthClient() {
       return;
     }
 
-    setOtpStep(true);
+    setChecking(true);
+
+    try {
+      const response = await fetch("/api/auth/user/check-mobile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobile }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to check your number.");
+      }
+
+      if (!data.registered) {
+        setError("This number is not registered with us. Please sign up first.");
+        return;
+      }
+
+      setOtpStep(true);
+    } catch (err) {
+      setError(err.message || "Unable to check your number.");
+    } finally {
+      setChecking(false);
+    }
   }
 
   async function handleOtpVerified(data) {
@@ -163,6 +191,7 @@ export default function UserAuthClient() {
                       autoComplete="tel-national"
                       maxLength={10}
                       value={mobile}
+                      readOnly={checking}
                       onChange={(e) => {
                         setMobile(e.target.value.replace(/\D/g, "").slice(0, 10));
                         setError("");
@@ -175,9 +204,11 @@ export default function UserAuthClient() {
 
                   <button
                     type="submit"
-                    className={`flex w-full items-center justify-center gap-2 rounded-lg py-3.5 font-bold shadow-xl shadow-[#6b3fa0]/30 transition ${BUTTON}`}
+                    disabled={checking}
+                    className={`flex w-full items-center justify-center gap-2 rounded-lg py-3.5 font-bold shadow-xl shadow-[#6b3fa0]/30 transition disabled:opacity-60 ${BUTTON}`}
                   >
-                    Send OTP to WhatsApp
+                    {checking && <Loader2 size={18} className="animate-spin" />}
+                    {checking ? "Checking number..." : "Send OTP to WhatsApp"}
                   </button>
                 </form>
               ) : (

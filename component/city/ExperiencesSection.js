@@ -10,6 +10,7 @@ const dmSans = DM_Sans({
   subsets: ["latin"],
   display: "swap",
 });
+
 // 13 Sundays in order: the launch, then three blocks of four.
 const KOTA_DATES = [
   "3 Jan",
@@ -75,17 +76,18 @@ const months = [
 ];
 
 export default function ExperiencesSection({ name = "Kota", session, dates = KOTA_DATES }) {
+  const isKota = name.trim().toLowerCase() === "kota";
   let n = 0; // position in the dates list
 
   return (
     <section className={`${dmSans.className} bg-linear-to-b from-[#d4ff3f] from-45% to-[#f1f0ee] to-92% px-5 py-16 text-[#000] sm:px-8 lg:py-24`}>
       <div className="mx-auto max-w-[1400px] px-4">
         <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <h2 className={`${bricolage.className}max-w-2xl text-4xl font-extrabold leading-none tracking-[-0.045em] sm:text-6xl`}>
+          <h2 className={`${bricolage.className} max-w-2xl text-4xl font-extrabold leading-none tracking-[-0.045em] sm:text-6xl`}>
             It&apos;s Never Too Late to Come Alive.
           </h2>
           <p className="shrink-0 text-2xl font-bold tracking-[-0.03em] sm:text-3xl">
-            {dates[0]} – {dates[dates.length - 1]}
+            {isKota ? `${dates[0]} – ${dates[dates.length - 1]}` : "Dates TBA"}
           </p>
         </header>
         <p className="mt-6 max-w-2xl font-semibold text-xl leading-7">
@@ -99,9 +101,9 @@ export default function ExperiencesSection({ name = "Kota", session, dates = KOT
           ))}
 
           <div className="grid grid-cols-3 border border-[#5c3f9e]">
-            {months.map((m) => (
+            {months.map((m, i) => (
               <label key={m.id} htmlFor={`pc-${m.id}`} className={`cursor-pointer px-3 py-4 text-sm font-bold outline-offset-3 outline-[#5c3f9e] sm:px-6 sm:text-lg ${m.tab}`}>
-                {m.label}
+                {isKota ? m.label : `Month ${i + 1}`}
               </label>
             ))}
           </div>
@@ -114,7 +116,7 @@ export default function ExperiencesSection({ name = "Kota", session, dates = KOT
                   <details key={`${m.id}-${item.title}`} name={`pc-row-${m.id}`} open={index === 0} className="group border-b border-[#5c3f9e]/50 [interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip details-content:opacity-0 details-content:transition-[height,opacity,content-visibility] details-content:transition-discrete details-content:duration-400 open:details-content:h-auto open:details-content:opacity-100 motion-reduce:details-content:transition-none">
                     <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] gap-x-4 gap-y-3 px-1 py-7 sm:grid-cols-[1fr_1fr_auto] sm:px-5 [&::-webkit-details-marker]:hidden">
                       <span className="col-span-2 flex flex-wrap items-center gap-3 text-sm sm:col-span-1 sm:flex-col sm:items-start">
-                        Sunday, {dates[index]}
+                        Sunday, {isKota ? dates[index] : "TBA"}
                         {item.tag && (
                           <span className="border border-current px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
                             {item.tag}

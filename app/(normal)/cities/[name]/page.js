@@ -19,7 +19,7 @@ export default async function Page({params}){
           
 
 <CityPage city={name} session={session} />
-{name==='kota' && <ExperiencesSection name={name} session={session} />}
+ <ExperiencesSection name={name} session={session} />
 
         </div>
     )
