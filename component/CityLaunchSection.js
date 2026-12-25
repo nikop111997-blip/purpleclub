@@ -327,10 +327,16 @@ export default function CityLaunchSection({ session }) {
               </p>
 
               <button
-              type="button"
-              onClick={() => setAuthOpen(true)}
-              className="group inline-flex min-h-16 w-full shrink-0 border border-gray-950 items-center justify-center gap-3 rounded-full bg-[#6b3fa0] px-6 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"
-            >
+  type="button"
+  onClick={() => {
+    if (!session?.user) {
+      setAuthOpen(true);
+    } else {
+      setShowNotifyForm(true);
+    }
+  }}
+  className="group inline-flex min-h-16 w-full shrink-0 border border-gray-950 items-center justify-center gap-3 rounded-full bg-[#6b3fa0] px-6 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"
+>
               <BellRing size={18} />
               Notify Me When Purple Arrives
              

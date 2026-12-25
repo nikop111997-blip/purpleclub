@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { signIn } from "next-auth/react";
+import MobileOtpVerification from "@/component/MobileOtpVerification";
 
 import {
   X,
@@ -22,6 +23,7 @@ import {
   PartyPopper,
   Copy,
   Check,
+  ShieldCheck,
 } from "lucide-react";
 
 const RESUME_KEY = "auth:resume";
@@ -88,7 +90,6 @@ function Header({ icon: Icon, title, subtitle, sticker, confetti = false }) {
         <span className="flex h-12 w-12 shrink-0 -rotate-6 items-center justify-center rounded-2xl border-2 border-[#24112f] bg-[#C8F169] text-[#24112f] shadow-[3px_3px_0_#24112f]">
           <Icon size={24} strokeWidth={2.5} />
         </span>
-
         <h2 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-[1.7rem]">
           {title}
         </h2>
@@ -206,14 +207,14 @@ function PasswordStrength({ password }) {
 // =========================================
 // AUTH MODAL
 //
-// Controlled login + signup popup.
+// Controlled login + signup popup with mobile OTP.
 //
 //   open        boolean   show / hide
 //   onClose     fn        called when the person closes it
 //   session     object    the same session you pass to MembershipButton
 //   resumeKey   string    unique per trigger, e.g. "notify-purple"
 //   onResume    fn        called after login/signup reloads the page,
-//                         once the session has arrived (do your action here)
+//                         once the session has arrived
 //   title       string    optional login heading
 //   subtitle    string    optional login subtitle
 //   welcomeText string    optional line on the post-signup screen
@@ -233,13 +234,14 @@ export default function AuthModal({
   welcomeText = "Taking you back...",
 }) {
   const [mounted, setMounted] = useState(false);
-  const [view, setView] = useState("login"); // "login" | "signup" | "welcome"
+  // "login" | "login-otp" | "signup" | "signup-otp" | "signup-login-otp" | "welcome"
+  const [view, setView] = useState("login");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const [login, setLogin] = useState({ mobile: "", password: "" });
+  const [loginMobile, setLoginMobile] = useState("");
   const [signup, setSignup] = useState({
     name: "",
     mobile: "",
@@ -264,10 +266,6 @@ export default function AuthModal({
     onResumeRef.current = onResume;
   }, [onResume]);
 
-  // =========================================
-  // MOUNT + CLEANUP
-  // =========================================
-
   useEffect(() => {
     setMounted(true);
     return () => {
@@ -284,10 +282,7 @@ export default function AuthModal({
     }
   }, [open]);
 
-  // =========================================
-  // RESUME AFTER LOGIN / SIGNUP RELOAD
-  // =========================================
-
+  // Resume after the login / signup reload
   useEffect(() => {
     if (!mounted || !sessionUser) return;
 
@@ -310,10 +305,7 @@ export default function AuthModal({
     }
   }, [mounted, sessionUser, resumeKey]);
 
-  // =========================================
-  // SCROLL LOCK + ESCAPE
-  // =========================================
-
+  // Scroll lock + Escape
   const locked = loading || view === "welcome";
 
   useEffect(() => {
@@ -376,24 +368,24 @@ export default function AuthModal({
     };
   }, [signup.city, signupCity]);
 
-  function handleCityInput(e) {
-    setSignup((prev) => ({ ...prev, city: e.target.value }));
-    setSignupCity(null);
-    setCityOpen(true);
+  function updateSignup(field, value) {
+    setSignup((prev) => ({ ...prev, [field]: value }));
     setError("");
     setNotice("");
   }
 
+  function handleCityInput(e) {
+    updateSignup("city", e.target.value);
+    setSignupCity(null);
+    setCityOpen(true);
+  }
+
   function selectCity(item) {
-    setSignup((prev) => ({
-      ...prev,
-      city: item.state ? `${item.city}, ${item.state}` : item.city,
-    }));
+    updateSignup("city", item.state ? `${item.city}, ${item.state}` : item.city);
     setSignupCity(item);
     setCityResults([]);
     setCityOpen(false);
     setCityActive(-1);
-    setError("");
   }
 
   function handleCityKeyDown(e) {
@@ -463,135 +455,148 @@ export default function AuthModal({
   }
 
   // =========================================
-  // LOGIN
+  // CHECK NUMBER -> SEND OTP
   // =========================================
 
-  async function handleLogin(e) {
-    e.preventDefault();
-    setError("");
-    setNotice("");
+  async function isRegistered(mobile) {
+    const res = await fetch("/api/auth/user/check-mobile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mobile }),
+    });
+    const data = await res.json().catch(() => ({}));
 
-    if (!/^\d{10}$/.test(login.mobile)) {
-      setError("Enter a valid 10 digit mobile number.");
-      return;
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || "Unable to check this mobile number.");
     }
+    return data.registered;
+  }
 
-    if (!login.password) {
-      setError("Enter your password.");
-      return;
-    }
-
+  // Opens the OTP step (which sends the OTP) only if the number is allowed
+  async function startOtp(mobile, mustExist, otpView) {
     setLoading(true);
 
     try {
-      const result = await signIn("user-credentials", {
-        mobile: login.mobile,
-        password: login.password,
-        redirect: false,
-      });
-
-      if (result?.error || result?.ok === false) {
-        setError("Invalid mobile number or password.");
-        setLoading(false);
+      if ((await isRegistered(mobile)) !== mustExist) {
+        setError(
+          mustExist
+            ? "This number is not registered with us. Please sign up first."
+            : "This number is already registered. Please log in instead."
+        );
         return;
       }
-
-      saveResumeFlag();
-
-      // Keep loading = true while the page refreshes
-      window.location.reload();
+      setView(otpView);
     } catch (err) {
-      console.error("Login error:", err);
-      setError("Unable to login. Please try again.");
+      setError(err.message || "Unable to check this mobile number.");
+    } finally {
       setLoading(false);
     }
   }
 
-  // =========================================
-  // SIGNUP -> auto login -> welcome -> reload
-  // =========================================
-
-  async function handleSignup(e) {
+  function handleLogin(e) {
     e.preventDefault();
+    if (loading) return;
     setError("");
     setNotice("");
 
-    const name = signup.name.trim();
-
-    if (name.length < 2) {
-      setError("Enter your full name.");
-      return;
+    if (!/^\d{10}$/.test(loginMobile)) {
+      return setError("Enter a valid 10 digit mobile number.");
     }
+    startOtp(loginMobile, true, "login-otp");
+  }
 
+  function handleSignup(e) {
+    e.preventDefault();
+    if (loading) return;
+    setError("");
+    setNotice("");
+
+    if (signup.name.trim().length < 2) return setError("Enter your full name.");
     if (!/^\d{10}$/.test(signup.mobile)) {
-      setError("Enter a valid 10 digit mobile number.");
-      return;
+      return setError("Enter a valid 10 digit mobile number.");
     }
-
-    if (!signupCity) {
-      setError("Search and select your city from the list.");
-      return;
-    }
-
+    if (!signupCity) return setError("Search and select your city from the list.");
     if (signup.password.length < 8) {
-      setError("Password must be at least 8 characters.");
-      return;
+      return setError("Password must be at least 8 characters.");
     }
+    startOtp(signup.mobile, false, "signup-otp");
+  }
 
+  // =========================================
+  // AFTER OTP
+  // =========================================
+
+  async function createAccount({ verificationToken }) {
     setLoading(true);
 
     try {
-      // 1. Create the account (same endpoint as MembershipButton)
       const response = await fetch("/api/auth/user/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name,
+          name: signup.name.trim(),
           mobile: signup.mobile,
           city: signupCity.city,
           state: signupCity.state,
           cityId: signupCity.id,
           password: signup.password,
+          verificationToken,
         }),
       });
-
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
-        setError(data.message || "Unable to create your account.");
-        setLoading(false);
-        return;
+        throw new Error(data.message || "Unable to create your account.");
       }
 
-      // 2. Log the new member in right away
-      const result = await signIn("user-credentials", {
-        mobile: signup.mobile,
-        password: signup.password,
+      setFreePass(data.freePass || null);
+      setView("signup-login-otp");
+    } catch (err) {
+      console.error("Signup error:", err);
+      setError(err.message || "Unable to create your account.");
+      setView("signup");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function completeOtpLogin({ mobile, verificationToken }) {
+    const fromSignup = view === "signup-login-otp";
+    setLoading(true);
+
+    try {
+      const result = await signIn("user-otp", {
+        mobile: mobile || (fromSignup ? signup.mobile : loginMobile),
+        verificationToken,
         redirect: false,
       });
 
-      if (result?.error || result?.ok === false) {
-        // Account exists, only the auto-login failed
-        setLogin({ mobile: signup.mobile, password: "" });
-        setNotice("Account created! Login to continue.");
-        setView("login");
-        setLoading(false);
-        return;
-      }
+      if (result?.error || !result?.ok) throw new Error("Sign-in failed");
 
-      // 3. Celebrate, then reload so the session reaches the page
       saveResumeFlag();
-      setFreePass(data.freePass || null);
-      setView("welcome");
 
-      reloadTimer.current = setTimeout(() => {
-        window.location.reload();
-      }, WELCOME_DELAY);
+      // Keep loading = true while the page refreshes
+      if (!fromSignup) return window.location.reload();
+
+      setView("welcome");
+      setLoading(false);
+      reloadTimer.current = setTimeout(() => window.location.reload(), WELCOME_DELAY);
     } catch (err) {
-      console.error("Signup error:", err);
-      setError("Unable to create your account. Please try again.");
+      console.error("OTP login error:", err);
+      if (fromSignup) setLoginMobile(signup.mobile);
+      setError("Sign-in failed. Please try again with a new OTP.");
+      setView("login");
       setLoading(false);
     }
+  }
+
+  function cancelOtp() {
+    setError("");
+    if (view === "signup-login-otp") {
+      setLoginMobile(signup.mobile);
+      setNotice("Account created! Login to continue.");
+    }
+    setView(view === "signup-otp" ? "signup" : "login");
   }
 
   // =========================================
@@ -599,6 +604,7 @@ export default function AuthModal({
   // =========================================
 
   const togglePassword = () => setShowPassword((prev) => !prev);
+  const isOtpView = view.endsWith("-otp");
 
   if (!mounted || !open) return null;
 
@@ -650,8 +656,10 @@ export default function AuthModal({
           view === "login"
             ? "Login to continue"
             : view === "signup"
-            ? "Create your account"
-            : "Welcome to Purple Community"
+              ? "Create your account"
+              : isOtpView
+                ? "Verify your mobile number"
+                : "Welcome to Purple Community"
         }
         className="am-pop relative flex max-h-[100dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] border-[3px] border-b-0 border-[#24112f] bg-[#FFF9EE] text-[#24112f] sm:max-h-[92vh] sm:rounded-[28px] sm:border-b-[3px] sm:shadow-[10px_10px_0_#24112f]"
       >
@@ -667,6 +675,38 @@ export default function AuthModal({
           </button>
         )}
 
+        {/* =================== OTP =================== */}
+
+        {isOtpView && (
+          <>
+            <Header
+              icon={ShieldCheck}
+              title={view === "signup-login-otp" ? "Account created!" : "Verify your mobile"}
+              subtitle={
+                view === "signup-login-otp"
+                  ? "Verify one final OTP to sign in."
+                  : "Enter the 6-digit OTP sent to your mobile number."
+              }
+            />
+            <div className="flex-1 overflow-y-auto p-5 sm:p-7">
+              <MobileOtpVerification
+                key={view}
+                embedded
+                purpose={view === "signup-otp" ? "registration" : "login"}
+                mobile={view === "login-otp" ? loginMobile : signup.mobile}
+                lockMobile
+                onVerified={view === "signup-otp" ? createAccount : completeOtpLogin}
+                onCancel={cancelOtp}
+              />
+              {loading && (
+                <p role="status" className="mt-3 text-center text-sm font-bold text-[#6b3fa0]">
+                  Please wait...
+                </p>
+              )}
+            </div>
+          </>
+        )}
+
         {/* =================== LOGIN =================== */}
 
         {view === "login" && (
@@ -676,11 +716,7 @@ export default function AuthModal({
             <div className="flex-1 overflow-y-auto p-5 sm:p-7">
               <Tabs active="login" onChange={switchTab} />
 
-              <form
-                id="auth-login-form"
-                onSubmit={handleLogin}
-                className="mt-5 space-y-4"
-              >
+              <form id="auth-login-form" onSubmit={handleLogin} className="mt-5 space-y-4">
                 <div>
                   <label htmlFor="am-mobile" className={labelClass}>
                     Mobile number
@@ -693,12 +729,10 @@ export default function AuthModal({
                       type="tel"
                       inputMode="numeric"
                       maxLength={10}
-                      value={login.mobile}
+                      value={loginMobile}
+                      readOnly={loading}
                       onChange={(e) => {
-                        setLogin((prev) => ({
-                          ...prev,
-                          mobile: e.target.value.replace(/\D/g, "").slice(0, 10),
-                        }));
+                        setLoginMobile(e.target.value.replace(/\D/g, "").slice(0, 10));
                         setError("");
                       }}
                       placeholder="10 digit mobile number"
@@ -709,35 +743,9 @@ export default function AuthModal({
                   </div>
                 </div>
 
-                <div>
-                  <label htmlFor="am-password" className={labelClass}>
-                    Password
-                  </label>
-                  <div className="relative">
-                    <LockKeyhole size={17} className={iconClass} />
-                    <input
-                      id="am-password"
-                      name="password"
-                      type={showPassword ? "text" : "password"}
-                      value={login.password}
-                      onChange={(e) => {
-                        setLogin((prev) => ({
-                          ...prev,
-                          password: e.target.value,
-                        }));
-                        setError("");
-                      }}
-                      placeholder="Enter your password"
-                      autoComplete="current-password"
-                      className={`${inputClass} pl-10 pr-11`}
-                      required
-                    />
-                    <PasswordToggle
-                      shown={showPassword}
-                      onToggle={togglePassword}
-                    />
-                  </div>
-                </div>
+                <p className="text-xs font-semibold text-[#24112f]/65">
+                  We will send a one-time password to your mobile number.
+                </p>
               </form>
 
               <button
@@ -763,11 +771,11 @@ export default function AuthModal({
                 {loading ? (
                   <>
                     <Loader2 size={18} className="animate-spin" />
-                    Signing you in...
+                    Checking number...
                   </>
                 ) : (
                   <>
-                    Login &amp; continue
+                    Send OTP
                     <ArrowRight size={17} strokeWidth={3} />
                   </>
                 )}
@@ -790,11 +798,7 @@ export default function AuthModal({
             <div className="flex-1 overflow-y-auto p-5 sm:p-7">
               <Tabs active="signup" onChange={switchTab} />
 
-              <form
-                id="auth-signup-form"
-                onSubmit={handleSignup}
-                className="mt-5 space-y-4"
-              >
+              <form id="auth-signup-form" onSubmit={handleSignup} className="mt-5 space-y-4">
                 <div>
                   <label htmlFor="as-name" className={labelClass}>
                     Full name
@@ -805,10 +809,7 @@ export default function AuthModal({
                       id="as-name"
                       name="name"
                       value={signup.name}
-                      onChange={(e) => {
-                        setSignup((prev) => ({ ...prev, name: e.target.value }));
-                        setError("");
-                      }}
+                      onChange={(e) => updateSignup("name", e.target.value)}
                       placeholder="Your full name"
                       autoComplete="name"
                       className={`${inputClass} pl-10`}
@@ -830,13 +831,10 @@ export default function AuthModal({
                       inputMode="numeric"
                       maxLength={10}
                       value={signup.mobile}
-                      onChange={(e) => {
-                        setSignup((prev) => ({
-                          ...prev,
-                          mobile: e.target.value.replace(/\D/g, "").slice(0, 10),
-                        }));
-                        setError("");
-                      }}
+                      readOnly={loading}
+                      onChange={(e) =>
+                        updateSignup("mobile", e.target.value.replace(/\D/g, "").slice(0, 10))
+                      }
                       placeholder="10 digit mobile number"
                       autoComplete="tel-national"
                       className={`${inputClass} pl-10`}
@@ -865,68 +863,53 @@ export default function AuthModal({
                       aria-expanded={cityOpen}
                       aria-controls="as-city-list"
                       aria-autocomplete="list"
-                      className={`${inputClass} pl-10 pr-11 ${
-                        signupCity ? "bg-[#E9F9B8]" : ""
-                      }`}
+                      className={`${inputClass} pl-10 pr-11 ${signupCity ? "bg-[#E9F9B8]" : ""}`}
                       required
                     />
                     <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2">
                       {cityLoading ? (
-                        <Loader2
-                          size={17}
-                          className="animate-spin text-[#6b3fa0]"
-                        />
+                        <Loader2 size={17} className="animate-spin text-[#6b3fa0]" />
                       ) : signupCity ? (
                         <CheckCircle2 size={18} className="text-[#24112f]" />
                       ) : null}
                     </span>
                   </div>
 
-                  {cityOpen &&
-                    !signupCity &&
-                    !cityLoading &&
-                    signup.city.trim().length >= 2 && (
-                      <ul
-                        id="as-city-list"
-                        role="listbox"
-                        className="absolute left-0 right-0 top-full z-30 mt-2 max-h-52 overflow-y-auto rounded-xl border-2 border-[#24112f] bg-white shadow-[4px_4px_0_#24112f]"
-                      >
-                        {cityResults.length === 0 ? (
-                          <li className="px-3.5 py-3 text-xs font-semibold text-[#24112f]/60">
-                            No city found. Try another spelling.
+                  {cityOpen && !signupCity && !cityLoading && signup.city.trim().length >= 2 && (
+                    <ul
+                      id="as-city-list"
+                      role="listbox"
+                      className="absolute left-0 right-0 top-full z-30 mt-2 max-h-52 overflow-y-auto rounded-xl border-2 border-[#24112f] bg-white shadow-[4px_4px_0_#24112f]"
+                    >
+                      {cityResults.length === 0 ? (
+                        <li className="px-3.5 py-3 text-xs font-semibold text-[#24112f]/60">
+                          No city found. Try another spelling.
+                        </li>
+                      ) : (
+                        cityResults.map((item, i) => (
+                          <li
+                            key={item.id}
+                            role="option"
+                            aria-selected={i === cityActive}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              selectCity(item);
+                            }}
+                            onMouseEnter={() => setCityActive(i)}
+                            className={`flex cursor-pointer items-center gap-2 px-3.5 py-2.5 text-sm ${
+                              i === cityActive ? "bg-[#C8F169]" : "hover:bg-[#F7F3FB]"
+                            }`}
+                          >
+                            <MapPin size={14} className="shrink-0 text-[#6b3fa0]" />
+                            <span className="font-bold">{item.city}</span>
+                            {item.state && (
+                              <span className="text-xs text-[#24112f]/60">{item.state}</span>
+                            )}
                           </li>
-                        ) : (
-                          cityResults.map((item, i) => (
-                            <li
-                              key={item.id}
-                              role="option"
-                              aria-selected={i === cityActive}
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                selectCity(item);
-                              }}
-                              onMouseEnter={() => setCityActive(i)}
-                              className={`flex cursor-pointer items-center gap-2 px-3.5 py-2.5 text-sm ${
-                                i === cityActive
-                                  ? "bg-[#C8F169]"
-                                  : "hover:bg-[#F7F3FB]"
-                              }`}
-                            >
-                              <MapPin
-                                size={14}
-                                className="shrink-0 text-[#6b3fa0]"
-                              />
-                              <span className="font-bold">{item.city}</span>
-                              {item.state && (
-                                <span className="text-xs text-[#24112f]/60">
-                                  {item.state}
-                                </span>
-                              )}
-                            </li>
-                          ))
-                        )}
-                      </ul>
-                    )}
+                        ))
+                      )}
+                    </ul>
+                  )}
                 </div>
 
                 <div>
@@ -940,22 +923,13 @@ export default function AuthModal({
                       name="password"
                       type={showPassword ? "text" : "password"}
                       value={signup.password}
-                      onChange={(e) => {
-                        setSignup((prev) => ({
-                          ...prev,
-                          password: e.target.value,
-                        }));
-                        setError("");
-                      }}
+                      onChange={(e) => updateSignup("password", e.target.value)}
                       placeholder="At least 8 characters"
                       autoComplete="new-password"
                       className={`${inputClass} pl-10 pr-11`}
                       required
                     />
-                    <PasswordToggle
-                      shown={showPassword}
-                      onToggle={togglePassword}
-                    />
+                    <PasswordToggle shown={showPassword} onToggle={togglePassword} />
                   </div>
                   <PasswordStrength password={signup.password} />
                 </div>
@@ -985,7 +959,7 @@ export default function AuthModal({
                 {loading ? (
                   <>
                     <Loader2 size={18} className="animate-spin" />
-                    Creating your account...
+                    Checking number...
                   </>
                 ) : (
                   <>
@@ -1020,9 +994,7 @@ export default function AuthModal({
                       <Ticket size={18} className="text-[#6b3fa0]" />
                     </span>
                     <div>
-                      <p className="text-sm font-extrabold leading-tight">
-                        Free guest pass
-                      </p>
+                      <p className="text-sm font-extrabold leading-tight">Free guest pass</p>
                       <p className="text-[11px] font-semibold text-[#24112f]/70">
                         Bring a friend to any event
                       </p>
@@ -1030,16 +1002,12 @@ export default function AuthModal({
                   </div>
 
                   <span className="am-stamp rounded-md border-2 border-[#24112f] bg-[#C8F169] px-2 py-0.5 text-[11px] font-extrabold">
-                    {freePass?.status === "AVAILABLE"
-                      ? "Available"
-                      : freePass?.status || "Added"}
+                    {freePass?.status === "AVAILABLE" ? "Available" : freePass?.status || "Added"}
                   </span>
                 </div>
 
                 <div className="border-t-2 border-dashed border-[#24112f]/50 pt-3">
-                  <p className="text-[11px] font-bold text-[#24112f]/70">
-                    Pass code
-                  </p>
+                  <p className="text-[11px] font-bold text-[#24112f]/70">Pass code</p>
                   <div className="mt-1 flex items-center justify-between gap-2">
                     <code className="min-w-0 truncate text-sm font-extrabold tracking-wide">
                       {freePass?.code || "Saved to your account"}
@@ -1063,9 +1031,7 @@ export default function AuthModal({
                 </div>
               </div>
 
-              <p className="mt-5 text-center text-sm font-semibold">
-                {welcomeText}
-              </p>
+              <p className="mt-5 text-center text-sm font-semibold">{welcomeText}</p>
 
               <div className="mt-3 h-3 overflow-hidden rounded-full border-2 border-[#24112f] bg-white">
                 <div className="am-fill h-full rounded-full bg-[#6b3fa0]" />
@@ -1073,11 +1039,7 @@ export default function AuthModal({
             </div>
 
             <div className={footerClass}>
-              <button
-                type="button"
-                onClick={continueNow}
-                className={primaryBtnClass}
-              >
+              <button type="button" onClick={continueNow} className={primaryBtnClass}>
                 Continue
                 <ArrowRight size={17} strokeWidth={3} />
               </button>
