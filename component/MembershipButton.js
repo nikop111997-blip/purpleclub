@@ -530,6 +530,7 @@ export default function MembershipButton({
 
   async function handleLogin(e) {
     e.preventDefault();
+    if (loading) return;
     setError("");
     setNotice("");
 
@@ -538,9 +539,32 @@ export default function MembershipButton({
       return;
     }
 
-    setOtpMobile(login.mobile);
-    setLoading(false);
-    setActiveModal("login-otp");
+    setLoading(true);
+
+    try {
+      const response = await fetch("/api/auth/user/check-mobile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobile: login.mobile }),
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to check this mobile number.");
+      }
+
+      if (!data.registered) {
+        setError("This number is not registered with us. Please sign up first.");
+        return;
+      }
+
+      setOtpMobile(login.mobile);
+      setActiveModal("login-otp");
+    } catch (err) {
+      setError(err.message || "Unable to check this mobile number. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function completeOtpLogin({ mobile, verificationToken }) {
