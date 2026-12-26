@@ -87,6 +87,7 @@ const opportunities = [
 ];
 
 const PLANS = [
+    
   {
     id: "charter-membership",
     title: "Charter Membership",
@@ -116,6 +117,23 @@ const PLANS = [
       "Access to 4 exclusive Charter Member meetings",
       "Special recognition across Purple Clubs anywhere in India",
       "Exclusive eligibility for Kayapalat Active Coaches",
+    ],
+  },
+  {
+    id: "purple-membership",
+    title: "Purple Membership",
+    subtitle: "Become a Regular Purple Member",
+    price: "₹1,499",
+    priceNote: "Purple membership",
+    label: "FOUNDING CREW",
+    character: Crown,
+    benefits: [
+       "Purple kit, T-shirt, shaker, and handband",
+      "4 guided Sunday experiences",
+      "Body composition assessment & consultation",
+      "Access to the Purple community",
+      "Gift purple experience to your loved ones for free",
+      "Inspirer to Icon journey recognition",
     ],
   },
 ];
@@ -372,7 +390,7 @@ export default function CityLaunchSection({ session }) {
             aria-modal="true"
             aria-label="Choose your Purple membership"
             onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[100dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[24px] bg-white text-[#24112f] shadow-2xl sm:max-h-[92vh] sm:rounded-[28px]"
+            className="relative flex max-h-[100dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[24px] bg-white text-[#24112f] shadow-2xl sm:max-h-[92vh] sm:rounded-[28px]"
           >
             <button
               type="button"
@@ -403,7 +421,7 @@ export default function CityLaunchSection({ session }) {
               </div>
 
               {/* Plans */}
-              <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-4">
+              <div className="mt-4 grid grid-cols-3 gap-2 sm:mt-5 sm:gap-4">
                 {PLANS.map((plan) => {
                   const isSelected = selectedPlanId === plan.id;
 

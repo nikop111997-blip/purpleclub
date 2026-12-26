@@ -88,7 +88,7 @@ const plans = [
     tilt: "md:rotate-[1.5deg]",
   },
   {
-    id: "membership",
+    id: "purple-membership",
     number: "03",
     title: "Purple Membership",
     subtitle: "Your Sundays, upgraded.",
@@ -107,7 +107,7 @@ const plans = [
       "Inspirer to Icon journey recognition",
     ],
     footer: "Small steps. Big energy.",
-    available: false,
+    available: true,
     bg: "#14051f",
     fg: "#ffffff",
     muted: "rgba(255,255,255,0.78)",

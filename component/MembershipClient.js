@@ -23,6 +23,7 @@ import {
   Users,
   X,
   Zap,
+  Heart,
 } from "lucide-react";
 
 /* =========================================================
@@ -94,7 +95,29 @@ const PLANS = [
     footer: "Move people. Build community.",
     href: "/membership",
   },
-
+  {
+    id: "purple-membership",
+    number: "03",
+    title: "Purple Membership",
+    subtitle: "Your Sundays, upgraded.",
+    price: "₹1,499",
+    priceNote: "30-day membership",
+    label: "YOUR NEXT CHAPTER",
+    character: Heart,
+    characterLabel: "The Purple Experience",
+    frontText: "YOUR SUNDAYS,\nUPGRADED.",
+    image: "/runn.png",
+    benefits: [
+      "Purple kit, T-shirt, shaker, and handband",
+      "4 guided Sunday experiences",
+      "Body composition assessment & consultation",
+      "Access to the Purple community",
+      "Gift purple experience to your loved ones for free",
+      "Inspirer to Icon journey recognition",
+    ],
+    footer: "Small steps. Big energy.",
+    href: "/membership",
+  },
 ];
 
 function formatDate(date) {
