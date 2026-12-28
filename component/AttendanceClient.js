@@ -15,6 +15,7 @@ import {
   Send,
 } from "lucide-react";
 import AttendanceMilestones from "./AttendanceMilestones";
+import ReviewPhotos, { useReviewPhotos } from "./ReviewPhotos";
 
 const PURPLE = "#6a3f9e";
 const MILESTONES = [10, 25, 50, 75, 100];
@@ -91,6 +92,9 @@ export default function AttendanceClient() {
   const [reviewSuccess, setReviewSuccess] = useState("");
   const [reviewForm, setReviewForm] = useState(EMPTY_REVIEW);
 
+  const photoUpload = useReviewPhotos();
+  const uploading = photoUpload.photos?.some((p) => p.status === "uploading");
+
   useEffect(() => {
     loadAttendance();
   }, []);
@@ -120,10 +124,7 @@ export default function AttendanceClient() {
       // Load each existing review so the table shows a star after refresh.
       const reviewedHistory = await Promise.all(
         history.map(async (item) => {
-          if (
-            item.status !== "Attended" ||
-            !item.id
-          ) {
+          if (item.status !== "Attended" || !item.id) {
             return item;
           }
 
@@ -140,10 +141,7 @@ export default function AttendanceClient() {
             const reviewData = await reviewResponse.json();
 
             if (reviewResponse.ok && reviewData.success) {
-              return {
-                ...item,
-                review: reviewData.review || null,
-              };
+              return { ...item, review: reviewData.review || null };
             }
           } catch (reviewLoadError) {
             console.error("Review loading error:", reviewLoadError);
@@ -185,8 +183,7 @@ export default function AttendanceClient() {
         item.location?.toLowerCase().includes(query) ||
         item.type?.toLowerCase().includes(query);
 
-      const matchesFilter =
-        filter === "All" || item.status === filter;
+      const matchesFilter = filter === "All" || item.status === filter;
 
       return matchesSearch && matchesFilter;
     });
@@ -199,11 +196,10 @@ export default function AttendanceClient() {
     setReviewError("");
     setReviewSuccess("");
     setReviewForm(EMPTY_REVIEW);
+    photoUpload.reset();
 
     if (item.status !== "Attended") {
-      setReviewError(
-        "You can submit a review after attending this experience."
-      );
+      setReviewError("You can submit a review after attending this experience.");
       setReviewLoading(false);
       return;
     }
@@ -225,6 +221,7 @@ export default function AttendanceClient() {
       }
 
       const savedReview = data.review;
+      photoUpload.load(savedReview?.photos);
 
       setReviewForm(
         savedReview
@@ -245,6 +242,7 @@ export default function AttendanceClient() {
   function closeReviewModal() {
     if (reviewSaving) return;
 
+    photoUpload.reset();
     setReviewModalOpen(false);
     setSelectedExperience(null);
     setReviewError("");
@@ -268,13 +266,22 @@ export default function AttendanceClient() {
       return;
     }
 
+    if (uploading) {
+      setReviewError("Please wait for photos to finish uploading.");
+      return;
+    }
+
+    if (photoUpload.photos?.some((p) => p.status === "error")) {
+      setReviewError("Retry or remove the failed photos.");
+      return;
+    }
+
     if (
       !reviewForm.review.trim() &&
-      reviewForm.highlights.length === 0
+      reviewForm.highlights.length === 0 &&
+      !photoUpload.photos?.length
     ) {
-      setReviewError(
-        "Select at least one review option or write a short review."
-      );
+      setReviewError("Add a review option, a photo or a short review.");
       return;
     }
 
@@ -286,14 +293,13 @@ export default function AttendanceClient() {
       const response = await fetch("/api/auth/user/attendance/review", {
         method: "POST",
         credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           attendanceId: selectedExperience.id,
           rating: reviewForm.rating,
           highlights: reviewForm.highlights,
           review: reviewForm.review.trim(),
+          photoIds: photoUpload.photos?.map((p) => p.id),
         }),
       });
 
@@ -303,12 +309,8 @@ export default function AttendanceClient() {
         throw new Error(data.message || "Unable to save your review.");
       }
 
-      const savedReview = {
-        rating: reviewForm.rating,
-        highlights: reviewForm.highlights,
-        review: reviewForm.review.trim(),
-        updatedAt: new Date().toISOString(),
-      };
+      const savedReview = data.review;
+      photoUpload.markSaved();
 
       setAttendance((previous) =>
         previous.map((item) =>
@@ -319,9 +321,7 @@ export default function AttendanceClient() {
       );
 
       setSelectedExperience((previous) =>
-        previous
-          ? { ...previous, review: savedReview }
-          : previous
+        previous ? { ...previous, review: savedReview } : previous
       );
 
       setReviewSuccess("Your review has been saved successfully.");
@@ -542,9 +542,7 @@ export default function AttendanceClient() {
                             >
                               <span
                                 className={`h-1.5 w-1.5 rounded-full ${
-                                  attended
-                                    ? "bg-[#8da500]"
-                                    : "bg-[#9a70c2]"
+                                  attended ? "bg-[#8da500]" : "bg-[#9a70c2]"
                                 }`}
                               />
                               {item.status}
@@ -552,9 +550,7 @@ export default function AttendanceClient() {
                           </td>
 
                           <td className="whitespace-nowrap px-4 py-4 text-xs text-[#766d7c]">
-                            {attended
-                              ? formatDateTime(item.attendedAt)
-                              : "—"}
+                            {attended ? formatDateTime(item.attendedAt) : "—"}
                           </td>
 
                           <td className="px-4 py-4 text-right">
@@ -603,7 +599,7 @@ export default function AttendanceClient() {
 
       {reviewModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#24112f]/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#24112f]/50 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               closeReviewModal();
@@ -694,14 +690,9 @@ export default function AttendanceClient() {
                     <p className="mt-2 text-xs text-[#817789]">
                       {reviewForm.rating === 0
                         ? "Select your rating"
-                        : [
-                            "",
-                            "Poor",
-                            "Fair",
-                            "Good",
-                            "Very good",
-                            "Excellent",
-                          ][reviewForm.rating]}
+                        : ["", "Poor", "Fair", "Good", "Very good", "Excellent"][
+                            reviewForm.rating
+                          ]}
                     </p>
                   </div>
 
@@ -712,8 +703,7 @@ export default function AttendanceClient() {
 
                     <div className="flex flex-wrap gap-2">
                       {REVIEW_OPTIONS.map((option) => {
-                        const selected =
-                          reviewForm.highlights.includes(option);
+                        const selected = reviewForm.highlights.includes(option);
 
                         return (
                           <button
@@ -765,6 +755,12 @@ export default function AttendanceClient() {
                       {reviewForm.review.length}/1000
                     </p>
                   </div>
+
+                  <ReviewPhotos
+                    attendanceId={selectedExperience.id}
+                    upload={photoUpload}
+                    disabled={reviewSaving}
+                  />
                 </>
               )}
 
@@ -786,33 +782,36 @@ export default function AttendanceClient() {
                 </p>
               )}
 
-              {!reviewLoading &&
-                selectedExperience?.status === "Attended" && (
-                  <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                    <button
-                      type="button"
-                      onClick={closeReviewModal}
-                      disabled={reviewSaving}
-                      className="rounded-xl border border-[#e9e3ee] px-4 py-3 text-sm font-semibold text-[#766d7c] transition hover:bg-[#fcfbfd] disabled:opacity-50"
-                    >
-                      Close
-                    </button>
+              {!reviewLoading && selectedExperience?.status === "Attended" && (
+                <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={closeReviewModal}
+                    disabled={reviewSaving}
+                    className="rounded-xl border border-[#e9e3ee] px-4 py-3 text-sm font-semibold text-[#766d7c] transition hover:bg-[#fcfbfd] disabled:opacity-50"
+                  >
+                    Close
+                  </button>
 
-                    <button
-                      type="button"
-                      disabled={reviewSaving}
-                      onClick={submitReview}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#6a3f9e] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#583184] disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {reviewSaving ? (
-                        <Loader2 size={16} className="animate-spin" />
-                      ) : (
-                        <Send size={16} />
-                      )}
-                      {reviewSaving ? "Saving..." : "Save review"}
-                    </button>
-                  </div>
-                )}
+                  <button
+                    type="button"
+                    disabled={reviewSaving || uploading}
+                    onClick={submitReview}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#6a3f9e] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#583184] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {reviewSaving ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <Send size={16} />
+                    )}
+                    {reviewSaving
+                      ? "Saving..."
+                      : uploading
+                        ? "Uploading photos..."
+                        : "Save review"}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

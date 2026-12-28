@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   CalendarDays,
   Clock3,
@@ -52,6 +53,118 @@ function Shell({ children, center = true }) {
   );
 }
 
+
+function getEventLocationDetails(location, city = "") {
+  if (!location) return null;
+
+  // Support both the string URL used by EventsClient and object-shaped
+  // location values returned by older event records.
+  const locationUrl =
+    typeof location === "string"
+      ? location
+      : location.url ||
+        location.mapsUrl ||
+        location.googleMapsUrl ||
+        location.locationUrl ||
+        "";
+
+  const fallbackName =
+    typeof location === "object" && location.name ? location.name : "";
+
+  if (!locationUrl || typeof locationUrl !== "string") {
+    const name = fallbackName || city || "";
+    return name
+      ? {
+          name,
+          destination: `${name}${city && name !== city ? `, ${city}` : ""}`,
+          embedUrl: `https://www.google.com/maps?q=${encodeURIComponent(
+            `${name}${city && name !== city ? `, ${city}` : ""}`
+          )}&output=embed`,
+          directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+            `${name}${city && name !== city ? `, ${city}` : ""}`
+          )}`,
+          originalUrl: "",
+        }
+      : null;
+  }
+
+  try {
+    const rawUrl = locationUrl.trim();
+    const decodedUrl = decodeURIComponent(rawUrl);
+    const url = new URL(rawUrl);
+
+    // Same venue extraction used in EventsClient.
+    const placeMatch = url.pathname.match(/\/place\/([^/]+)/i);
+    let placeName = placeMatch?.[1]
+      ? decodeURIComponent(placeMatch[1].replace(/\+/g, "%20"))
+          .replace(/_/g, " ")
+          .trim()
+      : "";
+
+    // Also support Google Maps search URLs such as ?q=Venue+Name.
+    if (!placeName) {
+      placeName =
+        url.searchParams.get("q") ||
+        url.searchParams.get("query") ||
+        url.searchParams.get("destination") ||
+        "";
+    }
+
+    const coordinateMatch = decodedUrl.match(
+      /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/
+    );
+    const alternativeCoordinateMatch = decodedUrl.match(
+      /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/
+    );
+
+    const latitude = coordinateMatch?.[1] || alternativeCoordinateMatch?.[1];
+    const longitude = coordinateMatch?.[2] || alternativeCoordinateMatch?.[2];
+
+    const cleanPlaceName = (placeName || fallbackName)
+      .replace(/\+/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/,$/, "")
+      .trim();
+
+    const displayName = cleanPlaceName
+      ? `${cleanPlaceName}${city ? `, ${city}` : ""}`
+      : city
+        ? `Event Location, ${city}`
+        : "View Event Location";
+
+    // Use exact coordinates where available, matching EventsClient.
+    const destination = latitude && longitude
+      ? `${latitude},${longitude}`
+      : `${cleanPlaceName || "Event Location"}${city ? `, ${city}` : ""}`;
+
+    return {
+      name: displayName,
+      destination,
+      embedUrl: `https://www.google.com/maps?q=${encodeURIComponent(
+        destination
+      )}&output=embed`,
+      directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+        destination
+      )}`,
+      originalUrl: rawUrl,
+    };
+  } catch (error) {
+    console.error("EVENT LOCATION URL ERROR:", error);
+    const destination = `${locationUrl}${city ? `, ${city}` : ""}`;
+    return {
+      name: fallbackName || (city ? `Event Location, ${city}` : "View Event Location"),
+      destination,
+      embedUrl: `https://www.google.com/maps?q=${encodeURIComponent(
+        destination
+      )}&output=embed`,
+      directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+        destination
+      )}`,
+      originalUrl: locationUrl,
+    };
+  }
+}
+
 export default function GuestInviteClient({ token }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -59,6 +172,13 @@ export default function GuestInviteClient({ token }) {
   const [invite, setInvite] = useState(null);
   const [event, setEvent] = useState(null);
   const [inviter, setInviter] = useState(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
 
   useEffect(() => {
     loadInvitation();
@@ -200,15 +320,18 @@ export default function GuestInviteClient({ token }) {
 
   const inviterName = inviter?.name || "A Purple member";
   const inviterInitial = inviterName.trim().charAt(0).toUpperCase();
+  const locationDetails = getEventLocationDetails(event.location, event.city);
+  const mapEmbedUrl = locationDetails?.embedUrl || "";
+
 
   return (
     <Shell>
-      <div className="w-full max-w-5xl">
+      <div className="w-full min-w-0 max-w-5xl">
         {/* Brand */}
      
 
         {/* Card */}
-        <div className={`grid gap-3 rounded-[2.25rem] p-3 md:grid-cols-[1fr_1.05fr] ${GLASS_PANEL}`}>
+        <div className={`grid min-w-0 gap-3 rounded-[2.25rem] p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] ${GLASS_PANEL}`}>
           {/* ---------- Poster ---------- */}
           <div className="relative min-h-[320px] overflow-hidden rounded-[1.75rem]  md:min-h-[520px]">
             <img
@@ -251,7 +374,7 @@ export default function GuestInviteClient({ token }) {
           </div>
 
           {/* ---------- Content ---------- */}
-          <div className="flex flex-col p-4 sm:p-6 lg:p-8">
+          <div className="flex min-w-0 flex-col p-4 sm:p-6 lg:p-8">
             {/* Inviter */}
             <div className={`flex items-center gap-3 rounded-2xl p-3 ${GLASS}`}>
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#CBE75A] to-[#B9D63B] text-base font-bold text-[#1E2A00] shadow-[0_6px_16px_rgba(185,214,59,0.4)]">
@@ -288,8 +411,12 @@ export default function GuestInviteClient({ token }) {
                 />
               )}
 
-              {event.location && (
-                <EventDetail icon={MapPin} text={event.location} />
+              {locationDetails && (
+                <EventDetail
+                  icon={MapPin}
+                  text={locationDetails.name}
+                  onClick={locationDetails.originalUrl || locationDetails.destination ? () => setMapOpen(true) : undefined}
+                />
               )}
             </div>
 
@@ -311,6 +438,66 @@ export default function GuestInviteClient({ token }) {
           </div>
         </div>
       </div>
+
+      {mounted &&
+        mapOpen &&
+        (locationDetails.originalUrl || locationDetails.destination) &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Event location"
+            className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/75 p-4 font-sans backdrop-blur-md"
+            onClick={() => setMapOpen(false)}
+          >
+            <div
+              className="relative w-full max-w-3xl overflow-hidden rounded-[1.75rem] border border-white/15 bg-[#120d1a] text-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-3 p-4 sm:p-5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <MapPin className="shrink-0 text-[#B9D63B]" size={19} />
+                  <h2 className="truncate text-lg font-bold">
+                    {locationDetails.name}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMapOpen(false)}
+                  aria-label="Close map"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-xl text-white/80 transition hover:bg-white/20"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="aspect-[4/3] w-full bg-white/5 sm:aspect-[16/9]">
+                <iframe
+                  title={`Map showing ${locationDetails.name}`}
+                  src={mapEmbedUrl}
+                  className="h-full w-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+              </div>
+
+              <div className="p-4 sm:p-5">
+                <a
+                  href={locationDetails.directionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${LIME_BTN} !py-3`}
+                >
+                  <span className={SHINE} />
+                  <span className="relative">Get directions in Google Maps</span>
+                  <ArrowRight size={17} className="relative" />
+                </a>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </Shell>
   );
 }
@@ -319,16 +506,33 @@ export default function GuestInviteClient({ token }) {
    EVENT DETAIL ROW
 ========================================================= */
 
-function EventDetail({ icon: Icon, text }) {
+function EventDetail({ icon: Icon, text, onClick }) {
   if (!text) return null;
 
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] backdrop-blur-md">
+  const className =
+    "flex min-w-0 w-full max-w-full items-center gap-3 overflow-hidden rounded-2xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5 text-left shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] backdrop-blur-md";
+
+  const content = (
+    <>
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-b from-[#CBE75A] to-[#B9D63B] text-[#1E2A00]">
         <Icon size={16} />
       </div>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium text-white/90">
+        {text}
+      </span>
+      {onClick && (
+        <span className="shrink-0 text-xs font-semibold text-[#DDF27A]">
+          View map
+        </span>
+      )}
+    </>
+  );
 
-      <span className="text-sm font-medium text-white/90">{text}</span>
-    </div>
+  return onClick ? (
+    <button type="button" onClick={onClick} className={`${className} transition hover:bg-white/[0.14]`}>
+      {content}
+    </button>
+  ) : (
+    <div className={className}>{content}</div>
   );
 }

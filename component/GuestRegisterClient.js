@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
@@ -70,6 +71,47 @@ function formatDate(date) {
   });
 }
 
+function getEventLocationDetails(location) {
+  if (!location) return { name: "", mapsUrl: "" };
+
+  const raw =
+    typeof location === "string"
+      ? location.trim()
+      : location.url || location.mapsUrl || location.googleMapsUrl || "";
+
+  if (!raw) {
+    return {
+      name: typeof location === "object" ? location.name || "" : "",
+      mapsUrl: "",
+    };
+  }
+
+  try {
+    const parsed = new URL(raw, "https://www.google.com");
+    const placeMatch = parsed.pathname.match(/\/place\/([^/]+)/i);
+    const name = placeMatch?.[1]
+      ? decodeURIComponent(placeMatch[1].replace(/\+/g, " "))
+          .replace(/,\s*$/, "")
+          .trim()
+      : "";
+
+    return {
+      name:
+        name ||
+        (typeof location === "object" ? location.name : "") ||
+        "View event location",
+      mapsUrl: /^https?:\/\//i.test(raw)
+        ? raw
+        : `https://www.google.com${raw}`,
+    };
+  } catch {
+    return {
+      name: typeof location === "object" ? location.name || raw : raw,
+      mapsUrl: "",
+    };
+  }
+}
+
 /* Shared page shell: purple background with soft light */
 function Shell({ children, center = true }) {
   return (
@@ -87,18 +129,33 @@ function Shell({ children, center = true }) {
   );
 }
 
-function DetailRow({ icon: Icon, label, children }) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] backdrop-blur-md">
+function DetailRow({ icon: Icon, label, children, onClick }) {
+  const className =
+    "flex min-w-0 w-full max-w-full items-center gap-3 overflow-hidden rounded-2xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5 text-left shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] backdrop-blur-md";
+
+  const content = (
+    <>
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-b from-[#CBE75A] to-[#B9D63B] text-[#1E2A00]">
         <Icon size={16} />
       </div>
-
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="text-[11px] text-white/60">{label}</p>
-        <p className="text-sm font-medium text-white">{children}</p>
+        <p className="truncate text-sm font-medium text-white">{children}</p>
       </div>
-    </div>
+      {onClick && (
+        <span className="shrink-0 text-xs font-semibold text-[#DDF27A]">
+          View map
+        </span>
+      )}
+    </>
+  );
+
+  return onClick ? (
+    <button type="button" onClick={onClick} className={`${className} transition hover:bg-white/[0.14]`}>
+      {content}
+    </button>
+  ) : (
+    <div className={className}>{content}</div>
   );
 }
 
@@ -138,8 +195,14 @@ export default function GuestRegisterClient({ token }) {
   const [invite, setInvite] = useState(null);
   const [inviter, setInviter] = useState(null);
   const [event, setEvent] = useState(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   const [loadingInvite, setLoadingInvite] = useState(true);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
@@ -417,7 +480,7 @@ export default function GuestRegisterClient({ token }) {
   /* ---------------- REGISTRATION ---------------- */
 
   const inviterName = inviter?.name || "A Purple member";
-
+  const locationDetails = getEventLocationDetails(event?.location);
   const d = event?.date ? new Date(event.date) : null;
   const validDate = d && !Number.isNaN(d.getTime());
 
@@ -511,8 +574,16 @@ export default function GuestRegisterClient({ token }) {
                 )}
 
                 {event?.location && (
-                  <DetailRow icon={MapPin} label="Location">
-                    {event.location}
+                  <DetailRow
+                    icon={MapPin}
+                    label="Location"
+                    onClick={
+                      locationDetails.mapsUrl
+                        ? () => setMapOpen(true)
+                        : undefined
+                    }
+                  >
+                    {locationDetails.name}
                   </DetailRow>
                 )}
               </div>
@@ -636,6 +707,72 @@ export default function GuestRegisterClient({ token }) {
           </div>
         </div>
       </div>
+
+      {mounted &&
+        mapOpen &&
+        locationDetails.mapsUrl &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Event location"
+            className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/75 p-4 font-sans backdrop-blur-md"
+            onClick={() => setMapOpen(false)}
+          >
+            <div
+              className="relative w-full max-w-3xl overflow-hidden rounded-[1.75rem] border border-white/15 bg-[#120d1a] text-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-3 p-4 sm:p-5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <MapPin className="shrink-0 text-[#B9D63B]" size={19} />
+                  <h2 className="truncate text-lg font-bold">
+                    {locationDetails.name}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMapOpen(false)}
+                  aria-label="Close map"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-xl text-white/80 transition hover:bg-white/20"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="flex min-h-44 flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#6a3f9e] to-[#24112f] px-6 py-10 text-center sm:min-h-56">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#B9D63B] text-[#1E2A00] shadow-lg">
+                  <MapPin size={26} />
+                </div>
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-[0.18em] text-white/60">
+                    Event venue
+                  </p>
+                  <p className="mt-1 text-xl font-bold text-white">
+                    {locationDetails.name}
+                  </p>
+                </div>
+                <p className="max-w-sm text-sm leading-6 text-white/65">
+                  Open the venue in Google Maps to view its location and get directions.
+                </p>
+              </div>
+
+              <div className="p-4 sm:p-5">
+                <a
+                  href={locationDetails.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${LIME_BTN} !py-3`}
+                >
+                  <span className={SHINE} />
+                  <span className="relative">Get directions in Google Maps</span>
+                  <ArrowRight size={17} className="relative" />
+                </a>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </Shell>
   );
 }

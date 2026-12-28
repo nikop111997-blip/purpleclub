@@ -74,6 +74,53 @@ function formatDate(value) {
   });
 }
 
+function getEventLocationDetails(event) {
+  const rawLocation =
+    typeof event?.location === "string"
+      ? event.location
+      : event?.location?.url ||
+        event?.location?.mapsUrl ||
+        event?.location?.googleMapsUrl ||
+        "";
+
+  const mapsUrl = String(rawLocation || "").trim();
+  let locationName = "";
+  let coordinates = "";
+
+  try {
+    const url = new URL(mapsUrl);
+    const placeMatch = url.pathname.match(/\/maps\/place\/([^/]+)/i);
+    const coordinateMatch = url.href.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+
+    if (placeMatch?.[1]) {
+      locationName = decodeURIComponent(placeMatch[1].replace(/\+/g, " "))
+        .replace(/,/g, ", ")
+        .trim();
+    }
+    if (coordinateMatch) coordinates = `${coordinateMatch[1]},${coordinateMatch[2]}`;
+  } catch {
+    // The location may be a plain venue name rather than a URL.
+  }
+
+  if (!locationName && mapsUrl && !/^https?:\/\//i.test(mapsUrl)) {
+    locationName = mapsUrl;
+  }
+
+  if (!locationName) locationName = event?.city || "Event location";
+
+  return {
+    name: locationName,
+    mapsUrl: /^https?:\/\//i.test(mapsUrl)
+      ? mapsUrl
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+          [locationName, event?.city].filter(Boolean).join(", ")
+        )}`,
+    embedUrl: `https://www.google.com/maps?q=${encodeURIComponent(
+      coordinates || [locationName, event?.city].filter(Boolean).join(", ")
+    )}&output=embed`,
+  };
+}
+
 export default function EventsClient({
   events: initialEvents = [],
   hasActiveMembership = false,
@@ -93,6 +140,7 @@ export default function EventsClient({
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
+  const [locationEvent, setLocationEvent] = useState(null);
   const [inviteEvent, setInviteEvent] = useState(null);
   const [guestName, setGuestName] = useState("");
   const [guestMobile, setGuestMobile] = useState("");
@@ -354,7 +402,9 @@ export default function EventsClient({
       `Hey ${inviteResult.guestName}! 💜`,
       `I'd love to invite you to ${inviteEvent.name}.`,
       `📅 ${formatDate(inviteEvent.date)}`,
-      inviteEvent.location ? `📍 ${inviteEvent.location}` : "",
+      inviteEvent.location
+        ? `📍 ${getEventLocationDetails(inviteEvent).name}\n🗺️ ${getEventLocationDetails(inviteEvent).mapsUrl}`
+        : "",
       `Accept your invitation: ${inviteResult.inviteUrl}`,
     ]
       .filter(Boolean)
@@ -684,10 +734,17 @@ data-tg-order="3">
                     )}
 
                     {event.location && (
-                      <span className="flex min-w-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setLocationEvent(event)}
+                        className="flex min-w-0 items-center gap-1.5 text-left transition hover:text-[#DDF27A]"
+                        aria-label={`View location: ${getEventLocationDetails(event).name}`}
+                      >
                         <MapPin size={13} className="shrink-0 text-white/50" />
-                        <span className="line-clamp-1">{event.location}</span>
-                      </span>
+                        <span className="line-clamp-1 underline decoration-white/30 underline-offset-2">
+                          {getEventLocationDetails(event).name}
+                        </span>
+                      </button>
                     )}
 
                     {event.capacity > 0 && (
@@ -747,6 +804,79 @@ data-tg-order="3">
           >
             <Link2 size={15} className="text-[#B9D63B]" />
             {toast}
+          </div>,
+          document.body
+        )}
+
+      {/* ================= EVENT LOCATION POPUP (portal) ================= */}
+      {mounted &&
+        locationEvent &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Event location"
+            className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/70 p-4 font-sans backdrop-blur-md"
+            onClick={() => setLocationEvent(null)}
+          >
+            <div
+              className="relative w-full max-w-2xl overflow-hidden rounded-[2rem] border border-white/10 bg-[#120d1a] text-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setLocationEvent(null)}
+                aria-label="Close event location"
+                className={`absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full text-white transition hover:scale-105 ${GLASS}`}
+              >
+                <X size={18} />
+              </button>
+
+              <div className="p-6 pb-4">
+                <span className={`inline-flex rounded-full px-3 py-1 text-[11px] font-semibold text-white ${GLASS}`}>
+                  Event location
+                </span>
+                <h2 className="mt-3 pr-12 text-2xl font-bold">
+                  {getEventLocationDetails(locationEvent).name}
+                </h2>
+                <p className="mt-1 text-sm text-white/55">
+                  {locationEvent.name}
+                  {locationEvent.city ? ` · ${locationEvent.city}` : ""}
+                </p>
+              </div>
+
+              <div className="px-4">
+                <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/5">
+                  <iframe
+                    title={`Map for ${getEventLocationDetails(locationEvent).name}`}
+                    src={getEventLocationDetails(locationEvent).embedUrl}
+                    className="h-[320px] w-full border-0"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    allowFullScreen
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-3 p-6">
+                <a
+                  href={getEventLocationDetails(locationEvent).mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${LIME_BTN} !w-auto flex-1 px-6`}
+                >
+                  <span className={SHINE} />
+                  <span className="relative">Get directions on Google Maps</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLocationEvent(null)}
+                  className={`rounded-full px-6 py-3 text-sm font-semibold text-white ${GLASS}`}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>,
           document.body
         )}
