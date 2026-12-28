@@ -110,7 +110,7 @@ export default function MemberQrCard({
 
             <div className="mt-3 inline-flex max-w-full bg-white/20 rounded-full border border-white/30 px-2.5 py-1">
               <span className="truncate text-[10px] font-semibold tracking-wide text-white">
-                {profession}
+                {profession ? profession : "NA"}
               </span>
             </div>
           </div>

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Clock3, MapPin, ArrowRight, CalendarDays } from "lucide-react";
+import EventLocation from "./EventLocation";
 
 const GLASS_ROW =
   "border border-white/80 bg-white/45 shadow-[inset_0_1px_1px_rgba(255,255,255,0.9),0_2px_8px_rgba(106,63,158,0.05)] backdrop-blur-md";
@@ -143,7 +144,7 @@ export default function EventCalendar({ events = [] }) {
             {list.map((e) => (
               <Link
                 key={e.id}
-                href={`/dashboard/events/${e.id}`}
+                href={`#`}
                 className={`group flex items-center gap-3 rounded-2xl p-3 transition duration-300 hover:-translate-y-0.5 hover:border-[#B9D63B] hover:bg-white/70 ${GLASS_ROW}`}
               >
                 <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl border border-[#6a3f9e]/15 bg-gradient-to-br from-[#6a3f9e]/20 to-[#6a3f9e]/5">
@@ -159,7 +160,7 @@ export default function EventCalendar({ events = [] }) {
                       <span className="flex items-center gap-1"><Clock3 size={11} />{e.startTime}</span>
                     )}
                     {e.location && (
-                      <span className="flex items-center gap-1"><MapPin size={11} />{e.location}</span>
+                      <EventLocation location={e.location} city={e.city} />
                     )}
                   </div>
                   {e.clubName && (
