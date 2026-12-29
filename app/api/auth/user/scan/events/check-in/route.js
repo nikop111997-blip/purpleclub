@@ -181,29 +181,18 @@ function clubAssignedToMember(club, operatorId) {
 }
 
 /*
- * Only SUPERCOACH accounts assigned to the event's club can scan.
- * Authorization is checked on the server for every QR request.
+ * Scanner authorization:
+ * - SUPERCOACH: must be assigned through the club's SuperCoach fields.
+ * - Coach: must be listed in club.coachIds and hold an active
+ *   CHARTER_COACH membership for that same club.
+ * This check runs on every QR request.
  */
 async function authorizeScanner({ db, session, event }) {
-  const sessionRole = String(
-    session?.user?.role || ""
-  ).toUpperCase();
-
-  if (sessionRole !== "SUPERCOACH") {
-    return {
-      allowed: false,
-      message:
-        "Not authorised. Only SuperCoach users can scan QR codes.",
-    };
-  }
-
-  const operatorId = asId(session?.user?.memberId);
+  const rawOperatorId = session?.user?.memberId || session?.user?.id || session?.user?._id;
+  const operatorId = asId(rawOperatorId);
 
   if (!operatorId) {
-    return {
-      allowed: false,
-      message: "Your SuperCoach account could not be verified.",
-    };
+    return { allowed: false, message: "Your scanner account could not be verified." };
   }
 
   const operator = await db.collection("members").findOne({
@@ -212,47 +201,76 @@ async function authorizeScanner({ db, session, event }) {
   });
 
   if (!operator) {
-    return {
-      allowed: false,
-      message: "Your active SuperCoach account could not be found.",
-    };
+    return { allowed: false, message: "Your active member account could not be found." };
   }
 
   const actualRoles = getRole(null, operator);
-
-  if (!actualRoles.includes("SUPERCOACH")) {
-    return {
-      allowed: false,
-      message: "Your account is not authorized as a SuperCoach.",
-    };
-  }
-
+  const isSuperCoach = actualRoles.includes("SUPERCOACH");
   const clubId = asId(event?.clubId);
 
   if (!clubId) {
+    return { allowed: false, message: "This event is not assigned to a valid club." };
+  }
+
+  const club = await db.collection("clubs").findOne({ _id: clubId });
+  if (!club) {
+    return { allowed: false, message: "The club assigned to this event could not be found." };
+  }
+
+  const matchesId = (value) => {
+    if (!value) return false;
+    if (Array.isArray(value)) return value.some(matchesId);
+    if (typeof value === "object" && value._id) return matchesId(value._id);
+    return idString(value) === operatorId.toString();
+  };
+
+  if (isSuperCoach) {
+    const assigned = ["superCoachId", "superCoachMemberId", "superCoachIds"]
+      .some((field) => matchesId(club[field]));
+
+    if (!assigned) {
+      return {
+        allowed: false,
+        message: "Not authorised. You are not the SuperCoach assigned to this event's club.",
+      };
+    }
+
+    return { allowed: true, operatorId, clubId: club._id, scannerRole: "SUPERCOACH" };
+  }
+
+  // A normal coach must be explicitly assigned in coachIds.
+  if (!matchesId(club.coachIds)) {
     return {
       allowed: false,
-      message: "This event is not assigned to a valid club.",
+      message: "Not authorised. You are not assigned as a coach to this event's club.",
     };
   }
 
-  const club = await db.collection("clubs").findOne({
-    _id: clubId,
+  const memberships = await db.collection("memberships").find({
+    memberId: { $in: [operatorId, operatorId.toString()] },
+    clubId: { $in: [club._id, club._id.toString()] },
+    status: "ACTIVE",
+  }).toArray();
+
+  const now = new Date();
+  const validCoachMembership = memberships.some((membership) => {
+    const plan = String(
+      membership.plan || membership.planName || membership.type || ""
+    ).toUpperCase();
+    if (plan !== "CHARTER_COACH" || membership.status !== "ACTIVE") return false;
+    if (!membership.endDate) return true;
+    const endDate = new Date(membership.endDate);
+    return !Number.isNaN(endDate.getTime()) && endDate > now;
   });
 
-  if (!club || !clubAssignedToMember(club, operatorId)) {
+  if (!validCoachMembership) {
     return {
       allowed: false,
-      message:
-        "Not authorised. You are not the SuperCoach assigned to this event's club.",
+      message: "An active CHARTER_COACH membership for this club is required to scan.",
     };
   }
 
-  return {
-    allowed: true,
-    operatorId,
-    clubId: club._id,
-  };
+  return { allowed: true, operatorId, clubId: club._id, scannerRole: "COACH" };
 }
 
 async function findActiveMembership(db, memberId, now) {
@@ -706,7 +724,7 @@ export async function POST(request) {
     });
 
     if (!scanner.allowed) {
-      return response(scanner.message, 403);
+      return response(scanner.message, 403, { code: "SCANNER_FORBIDDEN" });
     }
 
     // Guest pass QR: GP-...

@@ -19,7 +19,7 @@ const display = bricolage.className;
 /*  Edit these two lines with your real contact details                */
 /* ------------------------------------------------------------------ */
 const CONTACT_PHONE = "+91 8829955576";
-const CONTACT_EMAIL = "hello@purpleclub.com";
+const CONTACT_EMAIL = "hello@purpleclub.in";
 
 const FAQS = [
   {

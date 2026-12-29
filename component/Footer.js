@@ -28,7 +28,7 @@ export default function Footer() {
               </div>
             </div>
             <p className="text-gray-800 text-xs mb-2 max-w-sm leading-snug">
-              by Kayapalat. 
+              by Inshape Runners Club. 
             </p>
             <p className="text-gray-800 font-black text-md mb-2 max-w-xl leading-snug">
 COME ALIVE. India's Active Lifestyle Movement.            </p>
@@ -48,6 +48,9 @@ COME ALIVE. India's Active Lifestyle Movement.            </p>
                 <LinkedInIcon />
               </SocialLink>
             </div>
+            <p className="text-sm text-gray-800 mt-4">
+<Link href={'https://purpleclub.in/terms-of-services'}>Terms of Services</Link> <Link href={'https://purpleclub.in/privacy-policy'}>Privacy Policy</Link>
+</p>
             <p className="text-sm text-gray-800 mt-4">
   © {new Date().getFullYear()} Purple Club. All rights reserved.{" "}
   <span className="mx-1">|</span> Design and Developed By <Link href={'https://www.giptechnologies.com/'}>GIP Technologies</Link>

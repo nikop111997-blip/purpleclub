@@ -1,5 +1,7 @@
+import Link from "next/link";
 import MembershipButton from "../MembershipButton";
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+import { MapIcon } from "lucide-react";
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -94,7 +96,9 @@ export default function ExperiencesSection({ name = "Kota", session, dates = KOT
           Nine curated experiences to help you move more freely, feel stronger and
           reconnect with yourself. At your own pace. One joyful Sunday at a time.
         </p>
-
+ <p className="mt-6 max-w-2xl font-semibold text-xl leading-7 flex items-center gap-2 ">
+     <MapIcon />  Location -  <Link href={"https://www.google.com/maps/place/Umed+Club/@25.1897579,75.8535559,983m/data=!3m2!1e3!4b1!4m6!3m5!1s0x396f9ae0008ddf55:0x1d2174951dcb1fb2!8m2!3d25.1897579!4d75.8535559!16s%2Fg%2F1hdz479y1?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D"} target="_blank" className="underline text-[#5c3f9e]"  >Shree Ummed Club, Kota</Link>
+        </p>
         <div className="group/tabs mt-12">
           {months.map((m, i) => (
             <input key={m.id} type="radio" name="pc-month" id={`pc-${m.id}`} defaultChecked={i === 0} className="sr-only" />

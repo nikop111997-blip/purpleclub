@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
@@ -19,11 +19,6 @@ import {
   UserPlus2Icon,
   Wallet
 } from "lucide-react";
-const scanMenuItem = {
-  label: "Scan Member Attendance",
-  href: "/dashboard/scan",
-  icon: ScanLine,
-};
 const menuItems = [
   {
     label: "Dashboard",
@@ -133,10 +128,61 @@ function Tooltip({ children }) {
 
 export default function UserSidebar({ open, setOpen, session }) {
   const pathname = usePathname();
-const visibleMenuItems =
-  session?.user?.role === "SUPERCOACH"
-    ? [...menuItems, scanMenuItem]
-    : menuItems;
+
+const [canScan, setCanScan] = useState(false);
+  const [scanAccessChecked, setScanAccessChecked] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function checkScanAccess() {
+      try {
+        const res = await fetch("/api/scan-access", {
+          method: "GET",
+          cache: "no-store",
+          credentials: "include",
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!isMounted) return;
+
+        setCanScan(res.ok && data.canScan === true);
+      } catch (error) {
+        console.error("Unable to check scan access:", error);
+        if (isMounted) setCanScan(false);
+      } finally {
+        if (isMounted) setScanAccessChecked(true);
+      }
+    }
+
+    checkScanAccess();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [session?.user?.id, session?.user?.memberId]);
+
+  // SuperCoach uses the main scanner. Other authorized/assigned coaches
+  // use the operations scanner. The API decides whether scanning is allowed.
+  const userRole = String(session?.user?.role || "").toUpperCase();
+  const scanHref =
+    userRole === "SUPERCOACH"
+      ? "/dashboard/scan"
+      : "/dashboard/operation/scan";
+
+  const visibleMenuItems = [
+    ...menuItems,
+    ...(scanAccessChecked && canScan
+      ? [
+          {
+            label: "Scan Member Attendance",
+            href: scanHref,
+            icon: ScanLine,
+          },
+        ]
+      : []),
+  ];
   function isActive(href) {
     if (href === "/dashboard") {
       return pathname === href;

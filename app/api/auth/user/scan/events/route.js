@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { auth } from "@/lib/auth";
@@ -8,175 +7,152 @@ export const dynamic = "force-dynamic";
 
 function idString(value) {
   if (!value) return "";
-  return String(value.toString()).trim();
+  if (typeof value === "object" && value._id) return idString(value._id);
+  return value.toString();
 }
 
-function isSameId(a, b) {
-  return idString(a) !== "" && idString(a) === idString(b);
+function sameId(value, targetId) {
+  if (!value || !targetId) return false;
+  if (Array.isArray(value)) return value.some((item) => sameId(item, targetId));
+  if (typeof value === "object" && value._id) return sameId(value._id, targetId);
+  return idString(value) === idString(targetId);
 }
 
-function isSuperCoach(member) {
-  return (
-    typeof member?.role === "string" &&
-    member.role.trim().toUpperCase() === "SUPERCOACH"
+function roleList(member) {
+  return [member?.role, member?.profile, ...(Array.isArray(member?.roles) ? member.roles : [])]
+    .filter(Boolean)
+    .map((role) => String(role).toUpperCase());
+}
+
+function isSuperCoachAssigned(club, memberId) {
+  return ["superCoachId", "superCoachMemberId", "superCoachIds"].some((field) =>
+    sameId(club?.[field], memberId)
   );
 }
 
-function isAssignedToSuperCoach(club, memberId) {
-  const assignedIds = [
-    club.superCoachId,
-    club.superCoachMemberId,
-    ...(Array.isArray(club.superCoachIds)
-      ? club.superCoachIds
-      : []),
-  ];
-
-  return assignedIds.some((id) => isSameId(id, memberId));
+function isCoachAssigned(club, memberId) {
+  return sameId(club?.coachIds, memberId);
 }
 
-function formatDate(value) {
-  if (!value) return "";
+function isMembershipUsable(membership, now) {
+  if (!membership || membership.status !== "ACTIVE") return false;
+  const plan = String(membership.plan || membership.planName || membership.type || "").toUpperCase();
+  if (plan !== "CHARTER_COACH") return false;
+  if (!membership.endDate) return true;
+  const endDate = new Date(membership.endDate);
+  return !Number.isNaN(endDate.getTime()) && endDate > now;
+}
 
-  if (value instanceof Date) {
-    return value.toISOString().slice(0, 10);
-  }
+async function hasActiveCoachMembership(db, memberId, clubId, now) {
+  const memberIds = [memberId, memberId.toString()];
+  const clubIds = [clubId, clubId.toString()];
+  const memberships = await db.collection("memberships").find({
+    memberId: { $in: memberIds },
+    clubId: { $in: clubIds },
+    status: "ACTIVE",
+  }).toArray();
+  return memberships.some((membership) => isMembershipUsable(membership, now));
+}
 
-  return String(value).slice(0, 10);
+function serializeEvent(event, club) {
+  return {
+    ...event,
+    _id: idString(event._id),
+    clubId: idString(event.clubId),
+    club: club ? { _id: idString(club._id), name: club.name || "" } : null,
+  };
 }
 
 export async function GET() {
   try {
     const session = await auth();
-
     if (!session?.user) {
       return NextResponse.json(
-        { success: false, message: "Please log in." },
+        { success: false, authorized: false, message: "Please sign in to access the scanner." },
         { status: 401 }
       );
     }
 
-    const memberId = session.user.memberId || session.user.id;
-
-    if (!memberId || !ObjectId.isValid(memberId)) {
+    const rawMemberId = session.user.memberId || session.user.id || session.user._id;
+    if (!rawMemberId || !ObjectId.isValid(idString(rawMemberId))) {
       return NextResponse.json(
-        { success: false, message: "Invalid member account." },
+        { success: false, authorized: false, message: "Your account could not be verified." },
         { status: 403 }
       );
     }
 
+    const memberId = new ObjectId(idString(rawMemberId));
     const db = await getDB();
+    const member = await db.collection("members").findOne({ _id: memberId, isActive: true });
 
-    // Verify the member from the database instead of trusting
-    // the session role alone.
-    const member = await db.collection("members").findOne({
-      _id: new ObjectId(memberId),
-      isActive: true,
-    });
+    if (!member) {
+      return NextResponse.json(
+        { success: false, authorized: false, message: "Your active member account could not be found." },
+        { status: 403 }
+      );
+    }
 
-    if (!member || !isSuperCoach(member)) {
+    const now = new Date();
+    const clubs = await db.collection("clubs").find({}).toArray();
+    const superCoach = roleList(member).includes("SUPERCOACH");
+    const eligibleClubs = [];
+
+    for (const club of clubs) {
+      if (superCoach) {
+        if (isSuperCoachAssigned(club, memberId)) eligibleClubs.push(club);
+        continue;
+      }
+
+      // Assigned coaches must be in this club's coachIds AND have an
+      // active CHARTER_COACH membership for this same club.
+      if (!isCoachAssigned(club, memberId)) continue;
+      if (await hasActiveCoachMembership(db, memberId, club._id, now)) {
+        eligibleClubs.push(club);
+      }
+    }
+
+    if (!eligibleClubs.length) {
       return NextResponse.json(
         {
           success: false,
-          message: "Only active SuperCoaches can access the scanner.",
+          authorized: false,
+          member: { _id: idString(member._id), name: member.name || "", role: member.role || "USER" },
+          scannerRole: superCoach ? "SUPERCOACH" : "COACH",
+          message: superCoach
+            ? "You are not assigned as a SuperCoach to any club."
+            : "Scanner access requires assignment in a club's coachIds and an active CHARTER_COACH membership for that same club.",
         },
         { status: 403 }
       );
     }
 
-    // Find clubs assigned to this SuperCoach.
-    const allClubs = await db.collection("clubs").find({}).toArray();
+    const clubIds = eligibleClubs.flatMap((club) => [club._id, club._id.toString()]);
+    const events = await db.collection("events").find({
+      clubId: { $in: clubIds },
+    }).sort({ date: 1, startTime: 1, createdAt: -1 }).toArray();
 
-    const assignedClubs = allClubs.filter((club) =>
-      isAssignedToSuperCoach(club, member._id)
+    const clubById = new Map(eligibleClubs.map((club) => [idString(club._id), club]));
+    const formattedEvents = events.map((event) =>
+      serializeEvent(event, clubById.get(idString(event.clubId)))
     );
-
-    if (assignedClubs.length === 0) {
-      return NextResponse.json({
-        success: true,
-        member: {
-          id: member._id.toString(),
-          name: member.name,
-          role: member.role,
-        },
-        clubs: [],
-        events: [],
-        message: "No clubs are assigned to your account yet.",
-      });
-    }
-
-    const clubIds = assignedClubs.map((club) => club._id);
-
-    // Support event documents storing clubId as either ObjectId
-    // or a string.
-    const clubIdValues = [
-      ...clubIds,
-      ...clubIds.map((id) => id.toString()),
-    ];
-
-    const events = await db
-      .collection("events")
-      .find({
-        clubId: { $in: clubIdValues },
-      })
-      .sort({ date: 1, startTime: 1, createdAt: -1 })
-      .toArray();
-
-    const clubMap = new Map(
-      assignedClubs.map((club) => [
-        club._id.toString(),
-        club,
-      ])
-    );
-
-    const formattedEvents = events.map((event) => {
-      const club = clubMap.get(idString(event.clubId));
-
-      return {
-        _id: event._id.toString(),
-        name: event.name || "Untitled event",
-        description: event.description || "",
-        date: formatDate(event.date),
-        startTime: event.startTime || "",
-        endTime: event.endTime || "",
-        location: event.location || "",
-        status: event.status || "UNKNOWN",
-        eventType:
-          event.eventType ||
-          event.type ||
-          event.category ||
-          "CLUB",
-        club: club
-          ? {
-              _id: club._id.toString(),
-              name: club.name || "Unnamed club",
-              city: club.city || "",
-              area: club.area || "",
-            }
-          : null,
-      };
-    });
 
     return NextResponse.json({
       success: true,
+      authorized: true,
+      scannerRole: superCoach ? "SUPERCOACH" : "COACH",
       member: {
-        id: member._id.toString(),
-        name: member.name,
-        role: member.role,
+        _id: idString(member._id),
+        name: member.name || "",
+        role: member.role || "USER",
       },
-      clubs: assignedClubs.map((club) => ({
-        _id: club._id.toString(),
-        name: club.name || "Unnamed club",
-      })),
+      clubs: eligibleClubs.map((club) => ({ _id: idString(club._id), name: club.name || "", city: club.city || "" })),
       events: formattedEvents,
+      message: formattedEvents.length ? "Only events from your assigned club(s) are shown." : "No events are available for your assigned club(s).",
     });
   } catch (error) {
-    console.error("SUPERCOACH SCAN EVENTS ERROR:", error);
-
+    console.error("SCAN EVENTS GET ERROR:", error);
     return NextResponse.json(
-      {
-        success: false,
-        message: "Unable to load your assigned events.",
-      },
+      { success: false, authorized: false, message: "Unable to load scanner events." },
       { status: 500 }
     );
   }
