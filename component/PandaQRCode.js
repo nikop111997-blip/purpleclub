@@ -56,7 +56,7 @@ function buildOptions({ value, size, image }) {
 
 export default function PandaQRCode({
   value,
-  size = 220,
+  size = 320,
   image = "/cheering.png",
   className = "",
 }) {

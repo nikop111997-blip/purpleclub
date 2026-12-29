@@ -36,7 +36,7 @@ export default function PopOutHero({
        
 
           {/* Text */}
-          <div className="relative z-20 flex flex-col justify-center px-7 pt-10 sm:px-12 md:max-w-[56%]  md:py-14">
+          <div className="relative z-20 flex flex-col justify-center px-0 pt-10 sm:px-12 md:max-w-[56%]  md:py-14">
             <h1
               className={`${bricolage.className} text-[48px] font-extrabold leading-[0.88] tracking-[-0.05em] text-[#d4ff3f] sm:text-[88px] lg:text-[84px]`}
             >

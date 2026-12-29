@@ -295,7 +295,7 @@ export default function EventsClient({
   }
 
   async function handleShare(event) {
-    const url = `${window.location.origin}/dashboard/events/${event.id}`;
+    const url = `${window.location.origin}/dashboard/events`;
 
     try {
       if (navigator.share) {
@@ -701,24 +701,14 @@ data-tg-order="3">
 
                 {/* Content */}
                 <div className="relative p-5 pt-40">
-                  {(event.clubName || event.city) && (
-                    <span
-                      className={`relative mb-2.5 inline-flex max-w-full items-center overflow-hidden rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-white ${GLASS}`}
-                    >
-                      <span className="pointer-events-none absolute inset-x-1 top-px h-1/2 rounded-t-full bg-gradient-to-b from-[#B9D63B]/50 to-transparent opacity-60" />
-                      <span className="relative truncate">
-                        {event.clubName}
-                        {event.city ? ` · ${event.city}` : ""}
-                      </span>
-                    </span>
-                  )}
+                  
 
-                  <h2 className="line-clamp-2 text-2xl font-bold leading-[1.1] text-white">
+                  <h2 className="line-clamp-2 text-3xl font-bold leading-[1.1] text-white">
                     {event.name}
                   </h2>
 
                   {event.description && (
-                    <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-white/60">
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-5 text-white/60">
                       {event.description}
                     </p>
                   )}
@@ -747,14 +737,18 @@ data-tg-order="3">
                       </button>
                     )}
 
-                    {event.capacity > 0 && (
-                      <span className="flex items-center gap-1.5">
-                        <Users size={13} className="text-white/50" />
-                        {event.capacity}
-                      </span>
-                    )}
+                   
                   </div>
-
+{(event.clubName || event.city) && (
+                    <span
+                      className={`relative mt-2.5 inline-flex max-w-full items-center overflow-hidden rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-white ${GLASS}`}
+                    >
+                      <span className="pointer-events-none absolute inset-x-1 top-px h-1/2 rounded-t-full bg-gradient-to-b from-[#B9D63B]/50 to-transparent opacity-60" />
+                      <span className="relative truncate">
+                        Club - {event.clubName}
+                      </span>
+                    </span>
+                  )}
                   {/* No event registration action: the member uses their
                       permanent QR, and membership is checked at check-in. */}
                   <div className="mt-4 flex gap-2">

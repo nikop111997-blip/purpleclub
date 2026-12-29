@@ -552,7 +552,7 @@ HERO
           data-tg-group="member-dashboard"
           data-tg-order="3"
         >
-          <div className="mb-4 w-full text-center">
+          <div className="mb-4 mt-4 w-full text-center">
             <h2 className="text-lg font-bold text-[#24112f]">
               Your membership card
             </h2>

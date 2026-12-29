@@ -89,13 +89,6 @@ export default function ProfileCard({
             <p className={`${display} break-words text-2xl font-semibold leading-tight tracking-[-0.02em]`}>
               {heading}
             </p>
-            <p
-              className={`mt-3 inline-block border border-current px-3 py-1 text-[11px] font-bold uppercase ${
-                next ? "whitespace-nowrap tracking-normal" : "tracking-wider"
-              }`}
-            >
-              {status}
-            </p>
           </div>
         </article>
       </div>

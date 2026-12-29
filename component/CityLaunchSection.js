@@ -5,7 +5,6 @@ import { motion } from "framer-motion";
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
 
 import {
-  ArrowRight,
   HeartHandshake,
   Users,
   MoveUpRight,
@@ -87,7 +86,6 @@ const opportunities = [
 ];
 
 const PLANS = [
-    
   {
     id: "charter-membership",
     title: "Charter Membership",
@@ -128,7 +126,7 @@ const PLANS = [
     label: "FOUNDING CREW",
     character: Crown,
     benefits: [
-       "Purple kit, T-shirt, shaker, and handband",
+      "Purple kit, T-shirt, shaker, and handband",
       "4 guided Sunday experiences",
       "Body composition assessment & consultation",
       "Access to the Purple community",
@@ -158,19 +156,19 @@ export default function CityLaunchSection({ session }) {
   return (
     <>
       <section
-        className={`${dmSans.className} relative isolate flex min-h-screen items-center overflow-hidden border-y border-dashed bg-[#ccff00] px-4 py-20 text-white`}
+        className={`${dmSans.className} relative isolate flex min-h-screen items-center overflow-x-clip border-y border-dashed bg-[#ccff00] px-4 py-20 text-white`}
       >
-        <div className="relative mx-auto w-340">
+        <div className="relative mx-auto w-full min-w-0 max-w-340">
           {/* Header */}
           <header className="mb-16 max-w-7xl sm:mb-10 lg:mb-7">
             <div
-              className={`${display} mb-8 w-fit  leading-12 py-1 text-[64px] font-bold tracking-[-0.03em] text-[#6b3fa0] sm:text-8xl`}
+              className={`${display} mb-8 w-fit max-w-full py-1 text-[clamp(2.5rem,13vw,4rem)] font-bold leading-[0.95] tracking-[-0.03em] text-[#6b3fa0] sm:text-8xl sm:leading-12`}
             >
               Historic Opportunity
             </div>
 
             <h4
-              className={`${display} mt-4 mb-4 sm:mb-8 text-2xl sm:font-semibold leading-[0.94] tracking-[-0.02em] text-black sm:text-4xl`}
+              className={`${display} mt-4 mb-4 text-2xl leading-[1.1] tracking-[-0.02em] text-black sm:mb-8 sm:text-4xl sm:font-semibold sm:leading-[0.94]`}
             >
               Join a movement that elevates your life and{" "}
               <span>the lives of those around you.</span>
@@ -184,22 +182,20 @@ export default function CityLaunchSection({ session }) {
           </header>
 
           {/* Opportunity cards */}
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-10 mt-16">
+          <div className="mt-16 grid grid-cols-1 gap-8 px-0 sm:px-4 md:grid-cols-2 lg:gap-10">
             {opportunities.map((item) => {
               const Icon = item.icon;
 
               return (
                 <article
                   key={item.id}
-                  className={`group relative flex min-h-[340px] flex-col overflow-hidden rounded-[32px] border-[3px] border-black p-6 shadow-[8px_8px_0_0_#000] transition-all duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:rotate-0 hover:shadow-[14px_14px_0_0_#000] motion-reduce:transition-none sm:p-8 ${item.tilt}`}
+                  className={`group relative flex min-h-[340px] min-w-0 flex-col overflow-hidden rounded-[32px] border-[3px] border-black p-5 shadow-[8px_8px_0_0_#000] transition-all duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:rotate-0 hover:shadow-[14px_14px_0_0_#000] motion-reduce:transition-none sm:p-8 ${item.tilt}`}
                   style={{ backgroundColor: item.bg, color: item.fg }}
                 >
-               
-
                   {/* Top row */}
                   <div className="relative z-10 flex items-start justify-between gap-3">
                     <div
-                      className="flex h-14 w-14 -rotate-6 items-center justify-center rounded-2xl border-[3px] border-black shadow-[3px_3px_0_0_#000] transition-transform duration-200 group-hover:rotate-6 motion-reduce:transition-none"
+                      className="flex h-14 w-14 shrink-0 -rotate-6 items-center justify-center rounded-2xl border-[3px] border-black shadow-[3px_3px_0_0_#000] transition-transform duration-200 group-hover:rotate-6 motion-reduce:transition-none"
                       style={{ backgroundColor: item.sticker, color: "#14051f" }}
                     >
                       <Icon size={26} strokeWidth={2.4} />
@@ -237,7 +233,7 @@ export default function CityLaunchSection({ session }) {
                     </h2>
 
                     <p
-                      className="mt-4 max-w-[80%] text-sm leading-relaxed sm:text-xl"
+                      className="mt-4 text-sm leading-relaxed sm:max-w-[80%] sm:text-xl"
                       style={{ color: item.muted }}
                     >
                       {item.description}
@@ -255,7 +251,7 @@ export default function CityLaunchSection({ session }) {
                             : "charter-membership"
                         )
                       }
-                      className="inline-flex min-h-14 w-full items-center justify-between gap-3 border rounded-full px-5 py-3 text-sm font-extrabold  transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000] active:translate-x-1 active:translate-y-1 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black/40 sm:text-base"
+                      className="inline-flex min-h-14 w-full items-center justify-between gap-3 rounded-full border px-4 py-3 text-left text-sm font-extrabold transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black/40 active:translate-x-1 active:translate-y-1 active:shadow-none sm:px-5 sm:text-base"
                       style={{ backgroundColor: item.btnBg, color: item.btnText }}
                     >
                       {item.button}
@@ -270,7 +266,7 @@ export default function CityLaunchSection({ session }) {
           </div>
 
           {/* Upcoming cities */}
-          <section className="px-6 pb-12 pt-36 text-black md:px-12 lg:px-4">
+          <section className="px-0 pb-12 pt-36 text-black sm:px-6 md:px-12 lg:px-4">
             <div className="mx-auto max-w-[1400px]">
               <div className="mb-12 flex flex-col justify-between gap-8 md:flex-row md:items-end">
                 <div>
@@ -280,13 +276,13 @@ export default function CityLaunchSection({ session }) {
                   </p>
 
                   <h3
-                    className={`${display} text-5xl font-bold leading-[1.05] tracking-tight md:text-6xl lg:text-7xl`}
+                    className={`${display} text-[clamp(2.25rem,12vw,3rem)] font-bold leading-[1.05] tracking-tight md:text-6xl lg:text-7xl`}
                   >
                     Upcoming Cities
                   </h3>
                 </div>
 
-                <p className="max-w-lg text-md leading font-semibold text-black/80 md:text-xl">
+                <p className="max-w-lg text-base font-semibold text-black/80 md:text-xl">
                   We’re growing our presence and getting closer to you. New
                   cities, new opportunities, and the same commitment to
                   excellence.
@@ -302,23 +298,23 @@ export default function CityLaunchSection({ session }) {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.5, delay: index * 0.08 }}
-                    className="group flex cursor-default items-center justify-between gap-4 border-b border-black/20 py-7 md:py-9"
+                    className="group flex cursor-pointer items-center justify-between gap-4 border-b border-black/20 py-7 md:py-9"
                   >
-                    <div className="flex items-center gap-6 md:gap-12">
+                    <div className="flex min-w-0 items-center gap-4 sm:gap-6 md:gap-12">
                       <span className="text-xs font-medium text-black/40">
                         0{index + 1}
                       </span>
 
                       <h3
-                        className={`${display} text-2xl font-semibold tracking-tight transition-transform duration-300 group-hover:translate-x-3 md:text-4xl lg:text-5xl`}
+                        className={`${display} text-2xl font-bold tracking-tight transition-transform duration-300 group-hover:translate-x-3 md:text-4xl lg:text-5xl`}
                       >
                         {city}
                       </h3>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <span className="hidden text-[10px] uppercase tracking-[0.2em] text-black/40 sm:block">
-                        Upcoming
+                    <div className="flex shrink-0 items-center gap-3">
+                      <span className="hidden text-[14px] font-bold uppercase tracking-[0.2em] text-black/80 sm:block">
+                        {city==='Kota' ? '03 Jan 2027' : 'Upcoming'}
                       </span>
 
                       <div className="flex h-10 w-10 items-center justify-center rounded-full border border-black/20 transition-all duration-300 group-hover:bg-black group-hover:text-white md:h-12 md:w-12">
@@ -332,36 +328,33 @@ export default function CityLaunchSection({ session }) {
           </section>
 
           {/* Notification CTA */}
-          <div className="mt-0 flex flex-col items-center justify-between gap-5 border-t border-white/20 pt-7 text-center sm:flex-row sm:text-left lg:mt-8 lg:pt-6">
-            <div>
+          <div className="mt-0 flex flex-col items-start sm:items-center justify-between gap-5 border-t border-white/20 pt-7 text-center sm:flex-row sm:text-left lg:mt-8 lg:pt-6">
+            <div className="w-full min-w-0">
               <p
                 className={`${display} text-3xl font-bold tracking-tight text-black sm:text-5xl`}
               >
                 Can’t find your city? No problem, lead the movement in your
                 city.
               </p>
-              <p className="mt-8 mb-8 text-sm sm:text-3xl font-semibold text-[#242324]">
+              <p className="mb-8 mt-8 text-sm font-semibold text-[#242324] sm:text-3xl">
                 Be part of the founding charter of your city.
               </p>
 
               <button
-  type="button"
-  onClick={() => {
-    if (!session?.user) {
-      setAuthOpen(true);
-    } else {
-      setShowNotifyForm(true);
-    }
-  }}
-  className="group inline-flex min-h-16 w-full shrink-0 border border-gray-950 items-center justify-center gap-3 rounded-full bg-[#6b3fa0] px-6 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"
->
-              <BellRing size={18} />
-              Notify Me When Purple Arrives
-             
-            </button>
+                type="button"
+                onClick={() => {
+                  if (!session?.user) {
+                    setAuthOpen(true);
+                  } else {
+                    setShowNotifyForm(true);
+                  }
+                }}
+                className="group inline-flex min-h-16 w-full shrink-0 items-center justify-center gap-3 rounded-full border border-gray-950 bg-[#6b3fa0] px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto sm:px-6"
+              >
+                <BellRing size={18} className="shrink-0" />
+                Notify Me When Purple Arrives
+              </button>
             </div>
-
-            
           </div>
         </div>
       </section>
@@ -402,7 +395,7 @@ export default function CityLaunchSection({ session }) {
             </button>
 
             {/* Scrollable content */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-7">
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-7">
               <div className="pr-10">
                 <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#6a3f9e] sm:text-[11px]">
                   YOUR PURPLE JOURNEY STARTS HERE
@@ -421,7 +414,7 @@ export default function CityLaunchSection({ session }) {
               </div>
 
               {/* Plans */}
-              <div className="mt-4 grid grid-cols-3 gap-2 sm:mt-5 sm:gap-4">
+              <div className="mt-4 grid grid-cols-1 gap-2 min-[400px]:grid-cols-3 sm:mt-5 sm:gap-4">
                 {PLANS.map((plan) => {
                   const isSelected = selectedPlanId === plan.id;
 
@@ -431,7 +424,7 @@ export default function CityLaunchSection({ session }) {
                       type="button"
                       onClick={() => setSelectedPlanId(plan.id)}
                       aria-pressed={isSelected}
-                      className={`relative rounded-xl border-2 p-3 text-left transition sm:rounded-2xl sm:p-5 ${
+                      className={`relative min-w-0 rounded-xl border-2 p-3 text-left transition sm:rounded-2xl sm:p-5 ${
                         isSelected
                           ? "border-[#6b3fa0] bg-[#F7F3FB]"
                           : "border-[#ECE6F3] bg-white hover:border-[#c9b5df]"
@@ -526,7 +519,7 @@ export default function CityLaunchSection({ session }) {
               {selectedPlan && (
                 <>
                   <div className="mb-2 flex items-center justify-between gap-3 sm:mb-4">
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[10px] text-[#756b7d] sm:text-[11px]">
                         Selected membership
                       </p>
@@ -535,7 +528,7 @@ export default function CityLaunchSection({ session }) {
                       </p>
                     </div>
 
-                    <p className={`${display} text-lg font-extrabold`}>
+                    <p className={`${display} shrink-0 text-lg font-extrabold`}>
                       {selectedPlan.price}
                     </p>
                   </div>
