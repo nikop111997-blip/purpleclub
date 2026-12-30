@@ -21,15 +21,22 @@ import {
   Users,
   X,
 } from "lucide-react";
+import usePageTour from "@/hooks/usePageTour";
 
-/* =========================================================
-   THEME TOKENS  (light, solid surfaces, no blur)
-   lime   #B9D63B  primary action / progress
-   purple #6a3f9e  brand
-   ink    #24112f  text
-   line   #ECE6F3  borders
-   tint   #F7F3FB  soft purple wash
-========================================================= */
+const TOUR_STEPS = [
+  { target: '[data-tour="intro"]', title: "Your Purple Circle",
+    content: "Invite people and follow how they're doing." },
+  { target: '[data-tour="invite"]', title: "Invite someone",
+    content: "Pick an experience and invite a guest." },
+  { target: '[data-tour="journey"]', title: "Your journey",
+    content: "Successful referrals take you from Inspirer to Icon to Ambassador." },
+  { target: '[data-tour="invites"]', title: "My invitations",
+    content: "Check each guest's status. Tap a row to share the link or QR." },
+  { target: '[data-tour="search"]', title: "Search",
+    content: "Find a guest by name, mobile or experience." },
+  { target: '[data-tour="signups"]', title: "Signup referrals",
+    content: "People who joined using your referral code." },
+];
 
 const CARD =
   "rounded-3xl border border-[#ECE6F3] bg-white shadow-[0_1px_2px_rgba(36,17,47,0.04),0_8px_24px_-12px_rgba(106,63,158,0.12)]";
@@ -194,7 +201,11 @@ export default function GuestPassClient() {
   useEffect(() => {
     loadInvites();
   }, []);
-
+const startTour = usePageTour(
+  TOUR_STEPS,
+  "guest-pass-tour-seen",
+  !loading && !error
+);
   // ---------------- SUMMARY ----------------
 
   const summary = data?.summary || {
@@ -372,7 +383,7 @@ export default function GuestPassClient() {
       {/* ================= HEADER ================= */}
 
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+        <div data-tour="intro">
           <h1 className="text-3xl font-bold tracking-tight text-[#1a0f24] sm:text-4xl">
             Your Purple Circle
           </h1>
@@ -382,9 +393,14 @@ export default function GuestPassClient() {
             from Inspirer to Icon to Ambassador.
           </p>
         </div>
-
-        <button
+<div className="flex gap-4">
+  <button type="button" onClick={startTour}
+  className={`${OUTLINE_BTN} px-6 py-3 text-sm text-[#4B176B]`}>
+  Take a tour
+</button>
+<button
           type="button"
+          data-tour="invite"
           onClick={() => {
             window.location.href = "/dashboard/events";
           }}
@@ -393,6 +409,8 @@ export default function GuestPassClient() {
           <UserPlus size={16} />
           Invite someone
         </button>
+</div>
+        
       </header>
 
       {/* ================= ERROR ================= */}
@@ -409,8 +427,8 @@ export default function GuestPassClient() {
 
       {/* ================= OVERVIEW ================= */}
 
-      <section className={`${CARD} p-6 sm:p-8`}>
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+      <section className={`${CARD} p-6 sm:p-8`} data-tour="journey" > 
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between" >
           {/* Level */}
           <div className="flex items-center gap-4">
             <div className={`h-14 w-14 text-2xl ${LIME_TILE}`}>
@@ -435,7 +453,7 @@ export default function GuestPassClient() {
           {/* Counts */}
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <SummaryItem value={summary.totalInvites} label="Invited" />
-            <SummaryItem value={summary.attendedGuests} label="Experienced" />
+            <SummaryItem value={summary.attended || 0} label="Experienced" />
             <SummaryItem
               value={successful}
               label="Members"
@@ -503,7 +521,7 @@ export default function GuestPassClient() {
 
       {/* ================= INVITES TABLE ================= */}
 
-      <section className={`${CARD} overflow-hidden`}>
+      <section className={`${CARD} overflow-hidden`} data-tour="invites">
         {/* Toolbar */}
         <div className="flex flex-col gap-3 border-b border-[#ECE6F3] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-3">
@@ -514,7 +532,7 @@ export default function GuestPassClient() {
             </span>
           </div>
 
-          <div className="relative w-full sm:w-64">
+          <div className="relative w-full sm:w-64" data-tour="search">
             <Search
               size={14}
               className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8b7898]"
@@ -597,7 +615,7 @@ export default function GuestPassClient() {
 
       {/* ================= SIGNUP REFERRALS ================= */}
 
-      <section className={`${CARD} overflow-hidden`}>
+      <section className={`${CARD} overflow-hidden`} data-tour="signups">
         <div className="flex flex-col gap-2 border-b border-[#ECE6F3] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
             <h2 className="text-sm font-bold text-[#24112f]">Signup Referrals</h2>

@@ -4,31 +4,34 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Loader2, RotateCcw, X } from "lucide-react";
 
 const MAX_PHOTOS = 5;
-const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_BYTES = 3 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const PHOTO_TAGS = ["Community", "Fun", "Activity", "Meditation", "Dance", "Running"];
 
-// Large phone photos are resized so they fit the 4 MB upload limit.
+// Large phone photos are resized until they fit under 3 MB.
 async function shrink(file) {
   if (file.size <= MAX_BYTES) return file;
 
   const image = await createImageBitmap(file);
-  const scale = Math.min(1, 2000 / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(image.width * scale);
-  canvas.height = Math.round(image.height * scale);
 
-  const context = canvas.getContext("2d");
-  context.fillStyle = "#fff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  for (const [maxSide, quality] of [[2000, 0.85], [1600, 0.8], [1200, 0.75]]) {
+    const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
 
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Resize failed"))),
-      "image/jpeg",
-      0.85
-    )
-  );
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", quality)
+    );
+    if (blob && blob.size <= MAX_BYTES) return blob;
+  }
+
+  throw new Error("Resize failed");
 }
 
 export function useReviewPhotos() {
@@ -97,7 +100,7 @@ export function useReviewPhotos() {
       xhr.send(form);
     } catch {
       requests.current.delete(key);
-      update(key, { status: "error", error: "Could not read this photo." });
+      update(key, { status: "error", error: "Could not process this photo." });
     }
   }
 
@@ -115,6 +118,7 @@ export function useReviewPhotos() {
           key: p.id,
           id: p.id,
           preview: p.url,
+          tag: p.tag || "",
           status: "done",
           saved: true,
         }))
@@ -130,6 +134,7 @@ export function useReviewPhotos() {
         key: `${Date.now()}-${Math.random()}`,
         file,
         preview: URL.createObjectURL(file),
+        tag: "",
         status: "uploading",
         progress: 0,
       }));
@@ -142,6 +147,10 @@ export function useReviewPhotos() {
 
     retry(attendanceId, photo) {
       upload(attendanceId, photo.key, photo.file);
+    },
+
+    setTag(photo, tag) {
+      update(photo.key, { tag });
     },
 
     remove(photo) {
@@ -172,64 +181,78 @@ export default function ReviewPhotos({ attendanceId, upload, disabled }) {
       <p className="mb-3 text-sm font-semibold text-[#30243a]">
         Add photos
         <span className="ml-1 font-normal text-[#9a90a1]">
-          ({photos.length}/{MAX_PHOTOS})
+          ({photos.length}/{MAX_PHOTOS}, up to 3 MB each)
         </span>
       </p>
 
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-3 items-start gap-2 sm:grid-cols-5">
         {photos.map((photo, index) => (
-          <div
-            key={photo.key}
-            className="relative aspect-square overflow-hidden rounded-xl border border-[#e9e3ee] bg-[#f5f2f7]"
-          >
-            <img
-              src={photo.preview}
-              alt={`Review photo ${index + 1}`}
-              className="h-full w-full object-cover"
-            />
+          <div key={photo.key} className="min-w-0">
+            <div className="relative aspect-square overflow-hidden rounded-xl border border-[#e9e3ee] bg-[#f5f2f7]">
+              <img
+                src={photo.preview}
+                alt={photo.tag ? `${photo.tag} photo` : `Review photo ${index + 1}`}
+                className="h-full w-full object-cover"
+              />
 
-            {photo.status === "uploading" && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-[#24112f]/60 p-2 text-white">
-                <Loader2 size={16} className="animate-spin" />
-                <span className="text-xs font-semibold">{photo.progress}%</span>
-                <div
-                  role="progressbar"
-                  aria-label={`Uploading photo ${index + 1}`}
-                  aria-valuenow={photo.progress}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  className="h-1.5 w-full overflow-hidden rounded-full bg-white/30"
-                >
+              {photo.status === "uploading" && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-[#24112f]/60 p-2 text-white">
+                  <Loader2 size={16} className="animate-spin" />
+                  <span className="text-xs font-semibold">{photo.progress}%</span>
                   <div
-                    className="h-full bg-[#B9D63B] transition-all"
-                    style={{ width: `${photo.progress}%` }}
-                  />
+                    role="progressbar"
+                    aria-label={`Uploading photo ${index + 1}`}
+                    aria-valuenow={photo.progress}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-white/30"
+                  >
+                    <div
+                      className="h-full bg-[#B9D63B] transition-all"
+                      style={{ width: `${photo.progress}%` }}
+                    />
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {photo.status === "error" && (
+              {photo.status === "error" && (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => upload.retry(attendanceId, photo)}
+                  title={photo.error}
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-red-900/75 p-1 text-center text-[10px] text-white"
+                >
+                  <RotateCcw size={16} />
+                  {photo.error}
+                </button>
+              )}
+
               <button
                 type="button"
                 disabled={disabled}
-                onClick={() => upload.retry(attendanceId, photo)}
-                title={photo.error}
-                className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-red-900/75 p-1 text-center text-[10px] text-white"
+                onClick={() => upload.remove(photo)}
+                aria-label={`Remove photo ${index + 1}`}
+                className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white disabled:opacity-50"
               >
-                <RotateCcw size={16} />
-                {photo.error}
+                <X size={12} />
               </button>
-            )}
+            </div>
 
-            <button
-              type="button"
+            <select
+              value={photo.tag}
               disabled={disabled}
-              onClick={() => upload.remove(photo)}
-              aria-label={`Remove photo ${index + 1}`}
-              className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white disabled:opacity-50"
+              onChange={(event) => upload.setTag(photo, event.target.value)}
+              aria-label={`Tag for photo ${index + 1}`}
+              className="mt-1 w-full rounded-lg border border-[#e9e3ee] bg-white px-1 py-1 text-xs text-[#6a3f9e]"
             >
-              <X size={12} />
-            </button>
+              <option value="">Add tag</option>
+              {PHOTO_TAGS.map((tag) => (
+                <option key={tag} value={tag}>
+                  {tag}
+                </option>
+              ))}
+            </select>
           </div>
         ))}
 

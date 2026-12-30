@@ -3,13 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-
-import MemberDashboardTour from "@/component/MemberDashboardTour";
 import {
   CalendarDays,
   Clock3,
   MapPin,
-  Users,
   Share,
   UserPlus,
   CheckCircle2,
@@ -19,9 +16,29 @@ import {
   X,
   Filter,
   Link2,
+  Sparkles,
 } from "lucide-react";
+import usePageTour from "@/hooks/usePageTour";
 
 const MEMBERSHIP_URL = "/dashboard/membership";
+
+// Steps whose element isn't on screen (e.g. no city selected yet) are skipped.
+const TOUR_STEPS = [
+  { target: '[data-tour="membership"]', title: "Your membership",
+    content: "An active membership lets you use your Member QR at check-in." },
+  { target: '[data-tour="filters"]', title: "Find events",
+    content: "Choose your city, then filter by club and date." },
+  { target: '[data-tour="select-city"]', title: "Select your city",
+    content: "Pick a city above to see its events. Then take the tour again." },
+  { target: '[data-tour="event-card"]', title: "Explore events",
+    content: "Each card shows the date, time, location and club." },
+  { target: '[data-tour="location"]', title: "Location",
+    content: "Tap to see the map and get directions." },
+  { target: '[data-tour="join"]', title: "Joining",
+    content: "Members show their Member QR at check-in. Others can buy a membership here." },
+  { target: '[data-tour="invite"]', title: "Invite a guest",
+    content: "Send a guest invitation by link or WhatsApp." },
+];
 
 /* =========================================================
    THEME TOKENS
@@ -29,9 +46,6 @@ const MEMBERSHIP_URL = "/dashboard/membership";
    purple #6a3f9e  (brand)
    Light glass for the page, poster cards for events.
 ========================================================= */
-
-const GLASS_LIGHT =
-  "border border-white/70 bg-gradient-to-br from-white/75 via-white/45 to-white/30 backdrop-blur-xl backdrop-saturate-200 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),inset_0_0_20px_rgba(255,255,255,0.25),0_12px_32px_-8px_rgba(106,63,158,0.15)]";
 
 const GLASS_ROW =
   "border border-white/80 bg-white/55 shadow-[inset_0_1px_1px_rgba(255,255,255,0.9),0_2px_8px_rgba(106,63,158,0.05)] backdrop-blur-md";
@@ -131,7 +145,7 @@ export default function EventsClient({
   // Events and cities are loaded from their APIs.
   const [events, setEvents] = useState(initialEvents);
   const [cities, setCities] = useState([]);
-  const [cityFilter, setCityFilter] = useState("");
+  const [cityFilter, setCityFilter] = useState("kota");
   const [clubFilter, setClubFilter] = useState("all");
   const [citiesLoading, setCitiesLoading] = useState(true);
   const [eventsLoading, setEventsLoading] = useState(false);
@@ -152,6 +166,8 @@ export default function EventsClient({
 
   // The portal needs the browser's document, so wait until mounted.
   const [mounted, setMounted] = useState(false);
+
+  const startTour = usePageTour(TOUR_STEPS, "events-tour-seen", !citiesLoading);
 
   useEffect(() => {
     setMounted(true);
@@ -427,36 +443,38 @@ export default function EventsClient({
     <main className="relative isolate font-sans">
       {/* ================= HEADER + MEMBERSHIP ================= */}
 
-      <div className="flex flex-wrap items-start justify-between gap-x-4"
-      
-      >
-        <header className="mb-5 flex items-center gap-3" >
+      <div className="flex flex-wrap items-start justify-between gap-x-4">
+        <header className="mb-5 flex items-center gap-3">
           <img
             src="/calender.png"
             alt="Purple Club"
             className="h-14 w-14 shrink-0 rounded-full object-cover"
           />
-          <div className=" flex gap-2">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#1a0f24] sm:text-3xl">
-              Upcoming events
-            </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-[#1a0f24] sm:text-3xl">
+                Upcoming events
+              </h1>
 
-            <p className="mt-0.5 text-xs text-gray-500 sm:text-sm">
-              Find your next Purple experience by club, city or date.
-            </p>
-            
-          </div>
-        
-          <MemberDashboardTour group="events-page"/>
+              <p className="mt-0.5 text-xs text-gray-500 sm:text-sm">
+                Find your next Purple experience by club, city or date.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={startTour}
+              className={`${LIME_BTN} !w-auto !py-2.5 px-4`}
+            >
+              <Sparkles size={15} />
+              Take a Tour
+            </button>
           </div>
         </header>
 
-        <section className="mb-4 flex flex-col gap-3 rounded-3xl p-3.5 sm:flex-row sm:items-center sm:justify-between" 
-        data-tg-tour="Check your membership status here. An active membership lets you use your Member QR at event check-in."
-data-tg-title="Your Membership"
-data-tg-group="events-page"
-data-tg-order="1"
+        <section
+          data-tour="membership"
+          className="mb-4 flex flex-col gap-3 rounded-3xl p-3.5 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0">
@@ -496,12 +514,7 @@ data-tg-order="1"
 
       {/* ================= FILTERS ================= */}
 
-      <section className="mb-6 rounded-3xl p-3.5" 
-      data-tg-tour="Filter events by club, city, and date range."
-data-tg-title="Find Events"
-data-tg-group="events-page"
-data-tg-order="2"
-      >
+      <section data-tour="filters" className="mb-6 rounded-3xl p-3.5">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-end">
           <div className="grid flex-1 grid-cols-2 gap-2.5 xl:grid-cols-4">
             <FilterField label="Select City">
@@ -590,7 +603,10 @@ data-tg-order="2"
       )}
 
       {!cityFilter && !citiesLoading && !apiError && (
-        <div className="flex flex-col items-center rounded-[2rem] border border-dashed border-[#6a3f9e]/25 bg-white/40 p-10 text-center backdrop-blur-md">
+        <div
+          data-tour="select-city"
+          className="flex flex-col items-center rounded-[2rem] border border-dashed border-[#6a3f9e]/25 bg-white/40 p-10 text-center backdrop-blur-md"
+        >
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#6a3f9e]/15 bg-gradient-to-br from-[#6a3f9e]/20 to-[#6a3f9e]/5 text-[#4B176B]">
             <MapPin size={26} />
           </div>
@@ -618,9 +634,7 @@ data-tg-order="2"
       )}
 
       {cityFilter && !eventsLoading && filteredEvents.length === 0 ? (
-        <div className="flex flex-col items-center rounded-[2rem] border border-dashed border-[#6a3f9e]/25 bg-white/40 p-10 text-center backdrop-blur-md" 
-        
-        >
+        <div className="flex flex-col items-center rounded-[2rem] border border-dashed border-[#6a3f9e]/25 bg-white/40 p-10 text-center backdrop-blur-md">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#6a3f9e]/15 bg-gradient-to-br from-[#6a3f9e]/20 to-[#6a3f9e]/5 text-[#4B176B] shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)]">
             <CalendarDays size={26} />
           </div>
@@ -643,18 +657,16 @@ data-tg-order="2"
           </button>
         </div>
       ) : cityFilter && !eventsLoading ? (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4 "
-        data-tg-tour="Browse event cards to view schedules, locations, and membership requirements."
-data-tg-title="Explore Events"
-data-tg-group="events-page"
-data-tg-order="3">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {filteredEvents.map((event, index) => {
             const d = parseDay(event.date);
+            // The tour points at the first card only.
+            const tour = (name) => (index === 0 ? name : undefined);
 
             return (
               <article
-              
                 key={event.id}
+                data-tour={tour("event-card")}
                 className="group relative flex min-h-[430px] flex-col justify-end overflow-hidden rounded-[2rem] bg-black shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/30"
               >
                 {/* Image with its own fade to black */}
@@ -691,6 +703,7 @@ data-tg-order="3">
                 {/* Share */}
                 <button
                   type="button"
+                  data-tour={tour("share")}
                   onClick={() => handleShare(event)}
                   aria-label={`Share ${event.name}`}
                   className={`absolute right-4 top-4 flex h-12 w-12 items-center justify-center overflow-hidden rounded-[1.1rem] text-white transition duration-300 hover:scale-105 active:scale-95 ${GLASS}`}
@@ -701,8 +714,6 @@ data-tg-order="3">
 
                 {/* Content */}
                 <div className="relative p-5 pt-40">
-                  
-
                   <h2 className="line-clamp-2 text-3xl font-bold leading-[1.1] text-white">
                     {event.name}
                   </h2>
@@ -726,6 +737,7 @@ data-tg-order="3">
                     {event.location && (
                       <button
                         type="button"
+                        data-tour={tour("location")}
                         onClick={() => setLocationEvent(event)}
                         className="flex min-w-0 items-center gap-1.5 text-left transition hover:text-[#DDF27A]"
                         aria-label={`View location: ${getEventLocationDetails(event).name}`}
@@ -736,10 +748,9 @@ data-tg-order="3">
                         </span>
                       </button>
                     )}
-
-                   
                   </div>
-{(event.clubName || event.city) && (
+
+                  {(event.clubName || event.city) && (
                     <span
                       className={`relative mt-2.5 inline-flex max-w-full items-center overflow-hidden rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-white ${GLASS}`}
                     >
@@ -749,11 +760,15 @@ data-tg-order="3">
                       </span>
                     </span>
                   )}
+
                   {/* No event registration action: the member uses their
                       permanent QR, and membership is checked at check-in. */}
                   <div className="mt-4 flex gap-2">
                     {hasActiveMembership ? (
-                      <div className="relative flex min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-full border border-[#B9D63B]/50 bg-gradient-to-br from-[#B9D63B]/40 via-[#B9D63B]/15 to-[#B9D63B]/10 px-3 py-3 text-xs font-semibold text-[#DDF27A] shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),inset_0_0_12px_rgba(185,214,59,0.2)] backdrop-blur-xl">
+                      <div
+                        data-tour={tour("join")}
+                        className="relative flex min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-full border border-[#B9D63B]/50 bg-gradient-to-br from-[#B9D63B]/40 via-[#B9D63B]/15 to-[#B9D63B]/10 px-3 py-3 text-xs font-semibold text-[#DDF27A] shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),inset_0_0_12px_rgba(185,214,59,0.2)] backdrop-blur-xl"
+                      >
                         <span className="pointer-events-none absolute inset-x-4 top-px h-1/2 rounded-t-full bg-gradient-to-b from-white/30 to-transparent opacity-60" />
                         <CheckCircle2 size={15} className="relative shrink-0" />
                         <span className="relative truncate">
@@ -762,6 +777,7 @@ data-tg-order="3">
                       </div>
                     ) : (
                       <Link
+                        data-tour={tour("join")}
                         href={membershipPurchaseUrl}
                         className={`${LIME_BTN} min-w-0 flex-1 !py-3 text-xs`}
                       >
@@ -774,6 +790,7 @@ data-tg-order="3">
 
                     <button
                       type="button"
+                      data-tour={tour("invite")}
                       onClick={() => openInvite(event)}
                       className={`relative flex shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full px-4 py-3 text-xs font-semibold text-white transition hover:brightness-125 active:scale-[0.98] ${GLASS}`}
                     >

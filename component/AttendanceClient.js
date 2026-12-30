@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   CheckCircle2,
@@ -13,12 +13,49 @@ import {
   X,
   MessageSquareText,
   Send,
+  Camera,
 } from "lucide-react";
+import "@sjmc11/tourguidejs/dist/css/tour.min.css";
 import AttendanceMilestones from "./AttendanceMilestones";
 import ReviewPhotos, { useReviewPhotos } from "./ReviewPhotos";
 
 const PURPLE = "#6a3f9e";
 const MILESTONES = [10, 25, 50, 75, 100];
+const TOUR_SEEN_KEY = "attendance-tour-seen";
+
+// Steps whose element isn't on the page (e.g. no attended event yet) are skipped.
+const TOUR_STEPS = [
+  {
+    target: '[data-tour="title"]',
+    title: "Your attendance",
+    content: "See your experiences, check-ins and milestones here.",
+  },
+  {
+    target: '[data-tour="milestones"]',
+    title: "Milestones",
+    content: "Every confirmed check-in moves you towards your next milestone.",
+  },
+  {
+    target: '[data-tour="search"]',
+    title: "Search",
+    content: "Find an experience by name, location or entry type.",
+  },
+  {
+    target: '[data-tour="filters"]',
+    title: "Filter",
+    content: "Show all, attended or registered experiences.",
+  },
+  {
+    target: '[data-tour="review"]',
+    title: "Share a review",
+    content: "Rate an attended experience and add tagged photos.",
+  },
+  {
+    target: '[data-tour="refresh"]',
+    title: "Refresh",
+    content: "Reload after a check-in to see the latest status.",
+  },
+];
 
 const REVIEW_OPTIONS = [
   "Great experience",
@@ -98,6 +135,69 @@ export default function AttendanceClient() {
   useEffect(() => {
     loadAttendance();
   }, []);
+
+  const tourRef = useRef(null);
+
+  async function startTour() {
+    try {
+      // Loaded here because the library needs the browser.
+      const { TourGuideClient } = await import("@sjmc11/tourguidejs/dist/tour.js");
+
+      if (!tourRef.current) {
+        const tour = new TourGuideClient({
+          completeOnFinish: false, // "seen" is stored below instead
+          activeStepInteraction: false,
+          targetPadding: 12,
+          debug: false,
+        });
+        tour.onAfterExit(() => {
+          try {
+            localStorage.setItem(TOUR_SEEN_KEY, "1");
+          } catch {}
+        });
+        tourRef.current = tour;
+      }
+
+      const tour = tourRef.current;
+      if (tour.isVisible) return;
+
+      // Fresh copies: the library replaces each selector with its element.
+      tour.options.steps = TOUR_STEPS.filter((step) =>
+        document.querySelector(step.target)
+      ).map((step) => ({ ...step }));
+      await tour.start();
+    } catch (tourError) {
+      console.error("Tour error:", tourError);
+    }
+  }
+
+  // Start automatically on the first visit, once the page has loaded.
+  useEffect(() => {
+    if (loading || error) return;
+
+    let seen = false;
+    try {
+      seen = localStorage.getItem(TOUR_SEEN_KEY) === "1";
+    } catch {}
+    if (seen) return;
+
+    const timer = setTimeout(startTour, 500);
+    return () => clearTimeout(timer);
+  }, [loading, error]);
+
+  // Remove the tour's elements when leaving the page.
+  useEffect(
+    () => () => {
+      const tour = tourRef.current;
+      if (!tour) return;
+      if (tour.isVisible) tour.exit().catch(() => {});
+      tour.dialog?.remove();
+      tour.backdrop?.remove();
+      document.body.classList.remove("tg-no-interaction");
+      tourRef.current = null;
+    },
+    []
+  );
 
   async function loadAttendance() {
     try {
@@ -300,6 +400,9 @@ export default function AttendanceClient() {
           highlights: reviewForm.highlights,
           review: reviewForm.review.trim(),
           photoIds: photoUpload.photos?.map((p) => p.id),
+          photoTags: Object.fromEntries(
+            (photoUpload.photos || []).map((p) => [p.id, p.tag || ""])
+          ),
         }),
       });
 
@@ -350,7 +453,7 @@ export default function AttendanceClient() {
     <main className="min-h-screen px-4 py-8 font-sans text-[#24112f] sm:px-6 lg:px-8">
       <div>
         <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
-          <div>
+          <div data-tour="title">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#806c91]">
               <Sparkles size={14} />
               Purple Club
@@ -365,13 +468,23 @@ export default function AttendanceClient() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={loadAttendance}
-            className="rounded-xl border border-[#e9e3ee] bg-white px-4 py-2.5 text-sm font-semibold transition hover:bg-[#f7f3fa]"
-          >
-            Refresh
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={startTour}
+              className="rounded-xl border border-[#e9e3ee] bg-white px-4 py-2.5 text-sm font-semibold text-[#6a3f9e] transition hover:bg-[#f7f3fa]"
+            >
+              Take a tour
+            </button>
+            <button
+              type="button"
+              data-tour="refresh"
+              onClick={loadAttendance}
+              className="rounded-xl border border-[#e9e3ee] bg-white px-4 py-2.5 text-sm font-semibold transition hover:bg-[#f7f3fa]"
+            >
+              Refresh
+            </button>
+          </div>
         </header>
 
         {error && (
@@ -387,7 +500,9 @@ export default function AttendanceClient() {
           </div>
         )}
 
-        <AttendanceMilestones attendanceCount={summary.attended} />
+        <div data-tour="milestones">
+          <AttendanceMilestones attendanceCount={summary.attended} />
+        </div>
 
         <section className="mt-10">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
@@ -407,7 +522,7 @@ export default function AttendanceClient() {
 
           <div className="overflow-hidden rounded-2xl border border-[#e9e3ee] bg-white shadow-sm">
             <div className="flex flex-col gap-3 border-b border-[#eee9f2] p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative w-full sm:max-w-xs">
+              <div data-tour="search" className="relative w-full sm:max-w-xs">
                 <Search
                   size={16}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-[#968a9f]"
@@ -420,7 +535,7 @@ export default function AttendanceClient() {
                 />
               </div>
 
-              <div className="flex flex-wrap gap-1">
+              <div data-tour="filters" className="flex flex-wrap gap-1">
                 {["All", "Attended", "Registered"].map((option) => (
                   <button
                     type="button"
@@ -473,6 +588,7 @@ export default function AttendanceClient() {
                     {filteredAttendance.map((item) => {
                       const attended = item.status === "Attended";
                       const hasReview = Boolean(item.review?.rating);
+                      const photoCount = item.review?.photos?.length || 0;
 
                       return (
                         <tr
@@ -553,9 +669,10 @@ export default function AttendanceClient() {
                             {attended ? formatDateTime(item.attendedAt) : "—"}
                           </td>
 
-                          <td className="px-4 py-4 text-right">
+                          <td className="whitespace-nowrap px-4 py-4 text-right">
                             <button
                               type="button"
+                              data-tour={attended ? "review" : undefined}
                               onClick={() => openReviewModal(item)}
                               aria-label={
                                 hasReview
@@ -573,6 +690,12 @@ export default function AttendanceClient() {
                                   <span className="text-xs font-semibold text-[#6a3f9e]">
                                     {item.review.rating}/5
                                   </span>
+                                  {photoCount > 0 && (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-[#f2ecf8] px-2 py-0.5 text-xs font-semibold text-[#6a3f9e]">
+                                      <Camera size={12} />
+                                      {photoCount}
+                                    </span>
+                                  )}
                                 </>
                               ) : (
                                 <ChevronRight

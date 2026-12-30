@@ -25,6 +25,8 @@ const ALLOWED_HIGHLIGHTS = [
   "Great venue",
 ];
 
+const ALLOWED_TAGS = ["Venue", "Trainer", "Community", "Activity", "Other"];
+
 function fail(message, status = 400) {
   return respond({ success: false, message }, status);
 }
@@ -37,7 +39,11 @@ function serializeReview(review) {
     rating: review.rating,
     highlights: review.highlights || [],
     review: review.review || "",
-    photos: (review.photoIds || []).map((id) => ({ id, url: photoUrl(id) })),
+    photos: (review.photoIds || []).map((id) => ({
+      id,
+      url: photoUrl(id),
+      tag: review.photoTags?.[id] || "",
+    })),
     createdAt: review.createdAt || null,
     updatedAt: review.updatedAt || null,
   };
@@ -148,6 +154,14 @@ export async function POST(request) {
       return fail("Select a review option, add a photo or write a short review.");
     }
 
+    // Keep only allowed tags for photos that are part of this review.
+    const sentTags = body.photoTags ?? existing?.photoTags ?? {};
+    const photoTags = Object.fromEntries(
+      photoIds
+        .filter((id) => ALLOWED_TAGS.includes(sentTags[id]))
+        .map((id) => [id, sentTags[id]])
+    );
+
     const now = new Date();
 
     await db.collection(REVIEW_COLLECTION).updateOne(
@@ -161,6 +175,7 @@ export async function POST(request) {
           highlights,
           review: reviewText,
           photoIds,
+          photoTags,
           updatedAt: now,
         },
         $setOnInsert: { createdAt: now },
