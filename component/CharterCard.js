@@ -46,12 +46,8 @@ export default function ProfileCard({
       `}</style>
 
       <div className="origin-top group-hover:[animation-play-state:paused] motion-reduce:![animation:none]">
-        <article className="w-full border border-[#5c3f9e] bg-linear-to-b from-[#d4ff3f] from-60% to-[#f1f0ee] text-[#5c3f9e]">
-          {/* header bar, like the schedule tabs */}
-          <div className="flex items-center justify-between gap-3 bg-[#5c3f9e] px-4 py-3 text-xs font-bold text-[#d4ff3f]">
-            <span>Purple Club</span>
-            <span className="uppercase">{city}</span>
-          </div>
+        <article className="w-full border border-[#5c3f9e] bg-linear-to-b from-[#30322b] from-60% to-[#252015] text-[#c6f432]">
+      
 
           {/* photo */}
           <div className="relative aspect-[7/8] overflow-hidden border-b border-[#5c3f9e]">
@@ -63,7 +59,7 @@ export default function ProfileCard({
                 <p className="text-sm leading-6">
                   Be among the Charter Coaches of Purple Club {city}.
                 </p>
-                <div className="w-full [&_button]:!w-full [&_button]:!rounded-none [&_button]:!bg-[#5c3f9e] [&_button]:!text-white">
+                <div className="w-full [&_button]:!w-full [&_button]:!rounded-none [&_button]:!bg-[#d5ff3e] [&_button]:!text-black">
                   <MembershipButton session={session} />
                 </div>
               </div>
