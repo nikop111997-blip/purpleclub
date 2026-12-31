@@ -176,7 +176,7 @@ const [canScan, setCanScan] = useState(false);
     ...(scanAccessChecked && canScan
       ? [
           {
-            label: "Scan Member Attendance",
+            label: "Coach Operation",
             href: scanHref,
             icon: ScanLine,
           },

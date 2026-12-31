@@ -100,19 +100,19 @@ function formatDate(date) {
 function getMilestone(successfulReferrals) {
   if (successfulReferrals >= 100) {
     return {
-      title: "Purple Ambassador",
+      title: "Purple Icon",
       icon: "👑",
       target: 100,
-      description: "You've reached the Purple Ambassador level.",
+      description: "You've reached the Purple Icon level.",
     };
   }
 
   if (successfulReferrals >= 10) {
     return {
-      title: "Purple Icon",
+      title: "Purple Ambassador",
       icon: "✦",
       target: 100,
-      description: "You've become a Purple Icon. Keep growing the community.",
+      description: "You've become a Purple Ambassador. Keep growing the community.",
     };
   }
 
@@ -506,14 +506,14 @@ const startTour = usePageTour(
                 successful >= 10 ? "font-semibold text-[#4B176B]" : ""
               }`}
             >
-              10 · Icon
+              10 · Ambassador
             </span>
             <span
               className={`text-right ${
                 successful >= 100 ? "font-semibold text-[#4B176B]" : ""
               }`}
             >
-              100 · Ambassador
+              100 · Icon
             </span>
           </div>
         </div>

@@ -17,12 +17,22 @@ import {
   Users,
   Camera,
   LogOut,
+  Package,
 } from "lucide-react";
 
 const SCANNER_ID = "purple-event-scanner";
 const EVENTS_API = "/api/auth/user/scan/events";
 const CHECK_IN_API = "/api/auth/user/scan/events/check-in";
+function isEventFuture(event) {
+  if (!event?.date) return false;
 
+  const eventDate = new Date(`${event.date}T00:00:00`);
+  const today = new Date();
+
+  today.setHours(0, 0, 0, 0);
+
+  return eventDate > today;
+}
 export default function SuperCoachScanPage() {
   const [events, setEvents] = useState([]);
   const [member, setMember] = useState(null);
@@ -873,6 +883,18 @@ export default function SuperCoachScanPage() {
                       </td>
 
                       <td className="px-5 py-4 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                           <button
+      type="button"
+      // disabled={isEventFuture(event)}
+      onClick={() =>
+        window.location.href = `/dashboard/operation/${event._id}`
+      }
+      className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#6a3f9e]/20 bg-[#f3eef8] px-3.5 text-sm font-medium text-[#6a3f9e] transition hover:bg-[#e9def3]"
+    >
+      <Package size={16} />
+      Distribute Kit
+    </button>
                         <button
                           type="button"
                           onClick={() => void openScanner(event)}
@@ -884,6 +906,7 @@ export default function SuperCoachScanPage() {
                           <ScanLine size={16} />
                           {isEventEnded(event) ? "Ended" : "Scan"}
                         </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

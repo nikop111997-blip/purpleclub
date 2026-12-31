@@ -36,19 +36,21 @@ function serializeMembership(membership, now) {
     createdAt: membership.createdAt || null,
     isFirstMembership: membership.isFirstMembership === true,
 
-    firstMembershipBenefits: {
-      tshirt: membership.firstMembershipBenefits?.tshirt === true,
-      bodyAssessment:
-        membership.firstMembershipBenefits?.bodyAssessment === true,
-        shaker:
-        membership.firstMembershipBenefits?.shaker === true,
-    },
+   firstMembershipBenefits: {
+  tshirt: membership.firstMembershipBenefits?.tshirt === true,
+  bodyAssessment: membership.firstMembershipBenefits?.bodyAssessment === true,
+  shaker: membership.firstMembershipBenefits?.shaker === true,
+  purpleBag: membership.firstMembershipBenefits?.purpleBag === true,
+  purplePledge: membership.firstMembershipBenefits?.purplePledge === true,
+},
 
-    purpleKit: {
-      included: membership.purpleKit?.included === true,
-      tshirt: membership.purpleKit?.tshirt === true,
-      shaker: membership.purpleKit?.shaker === true,
-    },
+purpleKit: {
+  included: membership.purpleKit?.included === true,
+  tshirt: membership.purpleKit?.tshirt === true,
+  shaker: membership.purpleKit?.shaker === true,
+  purpleBag: membership.purpleKit?.purpleBag === true,
+  purplePledge: membership.purpleKit?.purplePledge === true,
+},
 
     bodyAssessment: {
       included: membership.bodyAssessment?.included === true,

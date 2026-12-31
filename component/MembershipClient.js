@@ -156,7 +156,8 @@ const BENEFIT_DEFS = [
     note: "Tick once you have it in hand",
     icon: Shirt,
     included: (m) =>
-      (m.purpleKit?.included === true && m.purpleKit?.tshirtIncluded !== false) ||
+      (m.purpleKit?.included === true &&
+        m.purpleKit?.tshirtIncluded !== false) ||
       m.firstMembershipBenefits?.tshirt === true,
     collected: (m) => m.purpleKit?.tshirt === true,
   },
@@ -166,7 +167,8 @@ const BENEFIT_DEFS = [
     note: "Tick once you have it in hand",
     icon: Package,
     included: (m) =>
-      (m.purpleKit?.included === true && m.purpleKit?.shakerIncluded !== false) ||
+      (m.purpleKit?.included === true &&
+        m.purpleKit?.shakerIncluded !== false) ||
       m.firstMembershipBenefits?.shaker === true,
     collected: (m) => m.purpleKit?.shaker === true,
   },
@@ -176,8 +178,31 @@ const BENEFIT_DEFS = [
     note: "Tick once it has been done",
     icon: HeartPulse,
     included: (m) =>
-      m.bodyAssessment?.included === true || m.firstMembershipBenefits?.bodyAssessment === true,
+      m.bodyAssessment?.included === true ||
+      m.firstMembershipBenefits?.bodyAssessment === true,
     collected: (m) => m.bodyAssessment?.completed === true,
+  },
+  {
+    key: "purpleBag",
+    title: "Purple Bag",
+    note: "Tick once you have it in hand",
+    icon: Package,
+    included: (m) =>
+      m.purpleKit?.included === true &&
+      m.purpleKit?.purpleBag !== false ||
+      m.firstMembershipBenefits?.purpleBag === true,
+    collected: (m) => m.purpleKit?.purpleBag === true,
+  },
+  {
+    key: "purplePledge",
+    title: "Purple Pledge",
+    note: "Tick once completed",
+    icon: HeartPulse,
+    included: (m) =>
+      m.purpleKit?.included === true &&
+      m.purpleKit?.purplePledge !== false ||
+      m.firstMembershipBenefits?.purplePledge === true,
+    collected: (m) => m.purpleKit?.purplePledge === true,
   },
 ];
 
@@ -683,7 +708,7 @@ function ValidityCard({ membership, status }) {
 ========================================================= */
 
 const INCLUDED = [
-  { title: "Purple kit", desc: "T-shirt and shaker", icon: Package },
+  { title: "Purple kit", desc: "T-shirt, shaker, bag, purple pledge and body assessment", icon: Package },
   { title: "4 Sunday experiences", desc: "Guided community sessions", icon: CalendarDays },
   { title: "Body composition assessment", desc: "Know your starting point", icon: Activity },
   { title: "Purple health snapshot", desc: "Your health at a glance", icon: HeartPulse },
@@ -1194,7 +1219,10 @@ export default function MembershipClient({ session }) {
   }
 
   const status = effectiveStatus(membership);
-  const isCharter = String(membership?.plan || "").toUpperCase() === "CHARTER_MEMBERSHIP";
+  const isCharter = [
+  "CHARTER_MEMBERSHIP",
+  "CHARTER_COACH",
+].includes(String(membership?.plan || "").toUpperCase());
   const isFirstPurchase = history.length === 0 || membership?.isFirstMembership === true;
   const purchaseAmount = isFirstPurchase ? 1499 : 999;
 

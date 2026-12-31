@@ -238,7 +238,6 @@ export async function POST(request) {
     }
 
     const otp = generateOtp();
-console.log(otp)
     const otpHash = hashOtp({
       mobile,
       purpose,
