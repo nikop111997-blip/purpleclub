@@ -216,10 +216,10 @@ export async function POST(request) {
         address1: "India",
       },
 
-      callBackActions: {
-        successAction: `${baseUrl}/api/payment/callback`,
-        failureAction: `${baseUrl}/api/payment/callback`,
-        cancelAction: `${baseUrl}/api/payment/callback`,
+            callBackActions: {
+        successAction: `${baseUrl}/api/payment/callback?txnId=${txnId}`,
+        failureAction: `${baseUrl}/api/payment/callback?txnId=${txnId}`,
+        cancelAction: `${baseUrl}/api/payment/callback?txnId=${txnId}`,
       },
 
       additionalInfo: {
