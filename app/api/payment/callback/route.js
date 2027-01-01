@@ -2,12 +2,12 @@ import { getDB } from "@/lib/db";
 import { verifyAndUpdatePayment } from "@/lib/payementService";
 import { NextResponse } from "next/server";
 
-export async function POST(request) {
+async function handleCallback(request) {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || request.url;
   const go = (path) => NextResponse.redirect(new URL(path, baseUrl), 303);
 
   const txnId = new URL(request.url).searchParams.get("txnId");
-  console.log("PayU callback txnId:", txnId);
+  console.log("PayU callback:", request.method, txnId);
 
   if (!txnId) return go("/payment/failure?reason=invalid");
 
@@ -41,3 +41,5 @@ export async function POST(request) {
 
   return go(`/payment/failure?reason=${encodeURIComponent(status || "verification")}&txnId=${id}`);
 }
+
+export { handleCallback as GET, handleCallback as POST };
