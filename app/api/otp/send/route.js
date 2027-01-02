@@ -238,6 +238,7 @@ export async function POST(request) {
     }
 
     const otp = generateOtp();
+    console.log(otp)
     const otpHash = hashOtp({
       mobile,
       purpose,
@@ -252,7 +253,7 @@ export async function POST(request) {
     try {
       // Deliver first. Do not invalidate the previous OTP
       // until the provider confirms successful delivery.
-      await sendOtp({ mobile, otp });
+      // await sendOtp({ mobile, otp });
 
       // Save only the hash.
       await otpCollection.updateOne(

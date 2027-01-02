@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { auth } from "@/lib/auth";
@@ -6,10 +7,7 @@ import { getDB } from "@/lib/db";
 const EVENT_TIME_ZONE = "Asia/Kolkata";
 
 function response(message, status = 400, extra = {}) {
-  return NextResponse.json(
-    { success: false, message, ...extra },
-    { status }
-  );
+  return NextResponse.json({ success: false, message, ...extra }, { status });
 }
 
 function asId(value) {
@@ -18,7 +16,6 @@ function asId(value) {
 }
 
 const idString = (value) => (value ? value.toString() : "");
-
 const normalizeMobile = (value) =>
   String(value || "").replace(/\D/g, "").slice(-10);
 
@@ -56,7 +53,6 @@ const planName = (m) =>
 
 function isUnexpired(membership, now) {
   if (!membership.endDate) return true;
-
   const end = new Date(membership.endDate);
   return !Number.isNaN(end.getTime()) && end > now;
 }
@@ -86,13 +82,11 @@ async function authorizeScanner({ db, session, event }) {
   }
 
   const clubId = asId(event.clubId);
-
   if (!clubId) {
     return deny("This event is not assigned to a valid club.");
   }
 
   const club = await db.collection("clubs").findOne({ _id: clubId });
-
   if (!club) {
     return deny("The club assigned to this event could not be found.");
   }
@@ -100,15 +94,13 @@ async function authorizeScanner({ db, session, event }) {
   const matches = (value) => {
     if (!value) return false;
     if (Array.isArray(value)) return value.some(matches);
-    if (typeof value === "object" && value._id) {
-      return matches(value._id);
-    }
-
+    if (typeof value === "object" && value._id) return matches(value._id);
     return idString(value) === operatorId.toString();
   };
 
   const roles = [
     operator.role,
+    operator.profile,
     ...(Array.isArray(operator.roles) ? operator.roles : []),
   ]
     .filter(Boolean)
@@ -125,7 +117,7 @@ async function authorizeScanner({ db, session, event }) {
       "superCoachId",
       "superCoachMemberId",
       "superCoachIds",
-    ].some((field) => matches(club[field]))
+    ].some((f) => matches(club[f]))
       ? allowed
       : deny(
           "Not authorised. You are not the SuperCoach assigned to this event's club."
@@ -159,13 +151,16 @@ async function authorizeScanner({ db, session, event }) {
 }
 
 /* -------------------------------------------------------
-   COMMON HELPERS
+   MEMBERSHIP HELPERS
 ------------------------------------------------------- */
 
 async function findActiveMembership(db, memberId, now) {
   const memberships = await db
     .collection("memberships")
-    .find({ memberId, status: "ACTIVE" })
+    .find({
+      memberId,
+      status: "ACTIVE",
+    })
     .sort({ createdAt: -1, _id: -1 })
     .limit(30)
     .toArray();
@@ -173,9 +168,14 @@ async function findActiveMembership(db, memberId, now) {
   return memberships.find((m) => isUnexpired(m, now)) || null;
 }
 
+/* One identity per human, whichever QR is used. */
 const personKeyFor = (member, mobile) =>
   normalizeMobile(member?.mobile || member?.phone || mobile) ||
   idString(member?._id);
+
+/* -------------------------------------------------------
+   ATTENDANCE LOCKS
+------------------------------------------------------- */
 
 async function claimLocks(db, locks, now) {
   const claimed = [];
@@ -243,7 +243,6 @@ async function checkAttendance({
 
   if (member) {
     who.push({ type: "MEMBER", memberId: member._id });
-    who.push({ guestMemberId: member._id });
   }
 
   if (mobile) {
@@ -315,10 +314,12 @@ async function checkMemberIn({
 
   if (
     isCommunityEvent(event) &&
-    (!["CHARTER", "CHARTER_MEMBERSHIP"].includes(
-      planName(membership)
-    ) ||
-      membership.isCommunityEventVolAccess !== true)
+    (
+      !["CHARTER", "CHARTER_MEMBERSHIP"].includes(
+        planName(membership)
+      ) ||
+      membership.isCommunityEventVolAccess !== true
+    )
   ) {
     return response(
       "Community events are available only to Charter members with community-event access.",
@@ -414,11 +415,6 @@ async function checkMemberIn({
 
 /* -------------------------------------------------------
    GUEST CHECK-IN
-
-   Supports:
-   1. guest_passes
-   2. guest_invites
-   3. guest event registrations
 ------------------------------------------------------- */
 
 async function checkGuestIn({
@@ -454,111 +450,76 @@ async function checkGuestIn({
 
   const hostMemberId = registration.memberId;
 
+  const guestMobile = normalizeMobile(
+    registration.guest?.mobile || guestPass?.guestMobile
+  );
+
   const members = db.collection("members");
 
   const invite = await db.collection("guest_invites").findOne({
     registrationId: registration._id,
   });
 
-  /*
-   * IMPORTANT:
-   * For guest_passes, the actual guest is guestPass.memberId.
-   * Do not identify the guest using registration.memberId or inviter.
-   */
   let guest = null;
 
-  if (guestPass?.memberId) {
-    const passMemberId = asId(guestPass.memberId);
-
-    if (!passMemberId) {
-      return response("Guest pass has an invalid member ID.", 400);
-    }
-
+  if (invite?.guestUserId) {
     guest = await members.findOne({
-      _id: passMemberId,
-      isActive: true,
+      _id: asId(invite.guestUserId),
     });
-
-    if (!guest) {
-      return response(
-        "Guest pass owner was not found or is inactive.",
-        404
-      );
-    }
-  } else {
-    // Existing guest invite flow.
-    if (invite?.guestUserId) {
-      guest = await members.findOne({
-        _id: asId(invite.guestUserId),
-        isActive: true,
-      });
-    }
-
-    const inviteMobile = normalizeMobile(
-      registration.guest?.mobile ||
-        invite?.guestMobile
-    );
-
-    if (!guest && inviteMobile) {
-      guest = await members.findOne({
-        mobile: inviteMobile,
-        isActive: true,
-      });
-    }
-
-    if (!guest && !inviteMobile && hostMemberId) {
-      guest = await members.findOne({
-        _id: asId(hostMemberId),
-        isActive: true,
-      });
-    }
   }
 
-  const guestMobile = normalizeMobile(
-    registration.guest?.mobile ||
-      guestPass?.guestMobile ||
-      invite?.guestMobile ||
-      guest?.mobile ||
-      guest?.phone
-  );
+  if (!guest && guestMobile) {
+    guest = await members.findOne({
+      mobile: guestMobile,
+    });
+  }
 
-  const person = personKeyFor(guest, guestMobile);
+  if (!guest && !guestMobile && hostMemberId) {
+    guest = await members.findOne({
+      _id: asId(hostMemberId),
+    });
+  }
+
+  const person = personKeyFor(
+    guest,
+    guestMobile || invite?.guestMobile
+  );
 
   if (!person) {
     return response("Unable to identify the guest.", 400);
   }
 
+  const mobile =
+    guestMobile || normalizeMobile(guest?.mobile);
+
   const policyError = await checkAttendance({
     db,
     person,
     member: guest,
-    mobile: guestMobile,
+    mobile,
     event,
     dateKey,
   });
 
   if (policyError) return policyError;
 
-  // A guest can use only one free visit across all events.
+  // Check whether this person has already used a free visit.
   const usedBefore = [{ personKey: person }];
 
-  if (guestMobile) {
-    usedBefore.push({ "guest.mobile": guestMobile });
+  if (mobile) {
+    usedBefore.push({ "guest.mobile": mobile });
   }
 
   if (guest) {
     usedBefore.push({ guestMemberId: guest._id });
   }
 
-  const previousGuestAttendance =
-    await db.collection("attendance").findOne({
-      type: "GUEST",
-      $or: usedBefore,
-    });
-
   if (
     guest?.isFreePassUsed === true ||
-    previousGuestAttendance
+    (await db.collection("attendance").findOne({
+      type: "GUEST",
+      $or: usedBefore,
+    }))
   ) {
     return freePassUsed();
   }
@@ -566,7 +527,10 @@ async function checkGuestIn({
   const { claimed, error: lockError } = await claimLocks(
     db,
     [
-      { id: `free:${person}`, error: freePassUsed },
+      {
+        id: `free:${person}`,
+        error: freePassUsed,
+      },
       ...dayLocks(person, event, dateKey),
     ],
     now
@@ -676,14 +640,15 @@ async function checkGuestIn({
 
     inserted = await db.collection("attendance").insertOne({
       hostMemberId:
-        invite?.inviterMemberId ||
-        (guestPass ? null : hostMemberId),
+        invite?.inviterMemberId || hostMemberId,
 
       guestMemberId: guest?._id || null,
 
       ...(guest ? { memberId: guest._id } : {}),
 
+      // IMPORTANT: use person here; personKey is the stored field.
       personKey: person,
+
       eventId: event._id,
       clubId: scanner.clubId,
       registrationId: registration._id,
@@ -703,7 +668,7 @@ async function checkGuestIn({
           guestPass?.guestName ||
           guest?.name ||
           "",
-        mobile: guestMobile,
+        mobile,
       },
 
       checkedInAt: now,
@@ -721,7 +686,6 @@ async function checkGuestIn({
     throw error;
   }
 
-  // Mark the actual guest account, not the inviter.
   if (guest) {
     await members.updateOne(
       { _id: guest._id },
@@ -757,8 +721,7 @@ async function checkGuestIn({
 
       member: {
         id: idString(
-          invite?.inviterMemberId ||
-            (guestPass ? null : hostMemberId)
+          invite?.inviterMemberId || hostMemberId
         ),
       },
 
@@ -767,9 +730,7 @@ async function checkGuestIn({
         name:
           guest?.name ||
           registration.guest?.name ||
-          guestPass?.guestName ||
           "",
-        mobile: guestMobile,
       },
 
       event: eventSummary(event, dateKey),
@@ -780,7 +741,191 @@ async function checkGuestIn({
 }
 
 /* -------------------------------------------------------
-   POST: QR SCANNER
+   PERMANENT MEMBER QR: CREATE / FIND GUEST REGISTRATION
+------------------------------------------------------- */
+
+async function checkPermanentQrAsGuest({
+  db,
+  member,
+  event,
+  scanner,
+  now,
+}) {
+  const passes = db.collection("guest_passes");
+  const registrations = db.collection("event_registrations");
+
+  // Find this member's free guest pass.
+  const guestPass = await passes.findOne({
+    memberId: member._id,
+    type: "FREE",
+  });
+
+  if (!guestPass) {
+    return response(
+      "No free guest pass found for this member.",
+      403,
+      { code: "GUEST_PASS_NOT_FOUND" }
+    );
+  }
+
+  if (guestPass.status === "USED") {
+    return freePassUsed();
+  }
+
+  if (guestPass.status !== "AVAILABLE" &&
+      guestPass.status !== "RESERVED") {
+    return response(
+      "This guest pass is not available.",
+      409
+    );
+  }
+
+  // A reserved pass can only be used for its reserved event.
+  if (
+    guestPass.status === "RESERVED" &&
+    idString(guestPass.eventId) !== idString(event._id)
+  ) {
+    return response(
+      "This guest pass is already reserved for another event.",
+      409
+    );
+  }
+
+  let reservedByThisRequest = false;
+  let currentPass = guestPass;
+
+  // Atomically reserve an available pass for this event.
+  if (guestPass.status === "AVAILABLE") {
+    const reserveResult = await passes.updateOne(
+      {
+        _id: guestPass._id,
+        status: "AVAILABLE",
+      },
+      {
+        $set: {
+          status: "RESERVED",
+          eventId: event._id,
+          reservedAt: now,
+          reservedBy: scanner.operatorId,
+          updatedAt: now,
+        },
+      }
+    );
+
+    if (reserveResult.modifiedCount !== 1) {
+      return response(
+        "This guest pass has just been reserved or used. Please scan again.",
+        409
+      );
+    }
+
+    reservedByThisRequest = true;
+
+    currentPass = {
+      ...guestPass,
+      status: "RESERVED",
+      eventId: event._id,
+      reservedAt: now,
+      reservedBy: scanner.operatorId,
+    };
+  }
+
+  // Look for an existing registration for this pass.
+  let registration = await registrations.findOne({
+    eventId: event._id,
+    "guest.guestPassId": currentPass._id,
+  });
+
+  // Also support records where the pass ID is stored as a string.
+  if (!registration) {
+    registration = await registrations.findOne({
+      eventId: event._id,
+      "guest.guestPassId": currentPass._id.toString(),
+    });
+  }
+
+  // Create a registration if this pass has not been registered yet.
+  if (!registration) {
+    const mobile = normalizeMobile(
+      member.mobile || member.phone
+    );
+
+    try {
+      const registrationDoc = {
+  memberId: member._id,
+  eventId: event._id,
+
+  // Generate a unique registration QR code.
+  qrCode: `ER-${new ObjectId().toString()}`,
+
+  registrationType: "GUEST",
+  passUsage: "GUEST",
+  status: "REGISTERED",
+
+  guest: {
+    guestPassId: currentPass._id,
+    name: member.name || "",
+    mobile,
+    status: "RESERVED",
+  },
+
+  createdAt: now,
+  updatedAt: now,
+};
+
+      const result = await registrations.insertOne(
+        registrationDoc
+      );
+
+      registration = {
+        ...registrationDoc,
+        _id: result.insertedId,
+      };
+    } catch (error) {
+      // Only undo the reservation made by this request.
+      if (reservedByThisRequest) {
+        await passes.updateOne(
+          {
+            _id: currentPass._id,
+            status: "RESERVED",
+            eventId: event._id,
+            reservedAt: now,
+          },
+          {
+            $set: {
+              status: "AVAILABLE",
+              eventId: null,
+              reservedAt: null,
+              reservedBy: null,
+              updatedAt: new Date(),
+            },
+          }
+        );
+      }
+
+      throw error;
+    }
+  }
+
+  if (registration.status !== "REGISTERED") {
+    return response(
+      "This guest registration has already been used.",
+      409
+    );
+  }
+
+  return checkGuestIn({
+    db,
+    registration,
+    guestPass: currentPass,
+    event,
+    scanner,
+    now,
+  });
+}
+
+/* -------------------------------------------------------
+   POST
 ------------------------------------------------------- */
 
 export async function POST(request) {
@@ -816,7 +961,10 @@ export async function POST(request) {
     });
 
     if (!event) {
-      return response("Event not found or unavailable.", 404);
+      return response(
+        "Event not found or unavailable.",
+        404
+      );
     }
 
     const scanner = await authorizeScanner({
@@ -844,7 +992,7 @@ export async function POST(request) {
 
     /* -----------------------------------------------
        GUEST PASS QR: GP-
-    ----------------------------------------------- */
+    ------------------------------------------------ */
 
     if (upper.startsWith("GP-")) {
       const guestPass = await db.collection("guest_passes").findOne({
@@ -856,193 +1004,48 @@ export async function POST(request) {
         return response("Guest pass not found.", 404);
       }
 
-      // A USED pass can never be scanned again.
-      if (guestPass.status === "USED") {
+      if (
+        idString(guestPass.eventId) !==
+        idString(event._id)
+      ) {
         return response(
-          "This guest pass has already been used.",
+          "This guest pass belongs to a different event.",
+          400
+        );
+      }
+
+      if (guestPass.status !== "RESERVED") {
+        return response(
+          "This guest pass is not reserved or has already been used.",
           409
         );
       }
 
-      /*
-       * AVAILABLE:
-       * eventId is null and the pass has not yet been reserved.
-       * Reserve it for the currently selected event.
-       */
-      if (guestPass.status === "AVAILABLE") {
-        if (guestPass.eventId) {
-          return response(
-            "This guest pass is already assigned to another event.",
-            409
-          );
-        }
-
-        const guestMemberId = asId(guestPass.memberId);
-
-        if (!guestMemberId) {
-          return response(
-            "Guest pass does not have a valid member account.",
-            400
-          );
-        }
-
-        const guest = await db.collection("members").findOne({
-          _id: guestMemberId,
-          isActive: true,
+      const registration = await db
+        .collection("event_registrations")
+        .findOne({
+          eventId: event._id,
+          "guest.guestPassId": guestPass._id,
+          status: "REGISTERED",
         });
 
-        if (!guest) {
-          return response(
-            "Guest pass owner was not found or is inactive.",
-            404
-          );
-        }
-
-        if (guest.isFreePassUsed === true) {
-          return freePassUsed();
-        }
-
-        const guestMobile = normalizeMobile(guest.mobile);
-
-        if (!guestMobile) {
-          return response(
-            "Guest account does not have a valid mobile number.",
-            400
-          );
-        }
-
-        // Atomically reserve the pass for this event.
-        const reserveResult = await db.collection("guest_passes").updateOne(
-          {
-            _id: guestPass._id,
-            status: "AVAILABLE",
-            eventId: null,
-          },
-          {
-            $set: {
-              status: "RESERVED",
-              eventId: event._id,
-              reservedAt: now,
-              reservedBy: scanner.operatorId,
-              updatedAt: now,
-            },
-          }
+      if (!registration) {
+        return response(
+          "Guest registration for this event was not found.",
+          404
         );
-
-        if (reserveResult.modifiedCount !== 1) {
-          return response(
-            "This guest pass has already been claimed or scanned.",
-            409
-          );
-        }
-
-        // Create the registration for the pass owner.
-        let registration;
-
-        try {
-          const registrationDoc = {
-            memberId: guestMemberId,
-            eventId: event._id,
-
-            registrationType: "GUEST",
-            passUsage: "GUEST",
-            status: "REGISTERED",
-
-            guest: {
-              guestPassId: guestPass._id,
-              name: guest.name || "",
-              mobile: guestMobile,
-              status: "RESERVED",
-            },
-
-            createdAt: now,
-            updatedAt: now,
-          };
-
-          const registrationResult = await db
-            .collection("event_registrations")
-            .insertOne(registrationDoc);
-
-          registration = {
-            ...registrationDoc,
-            _id: registrationResult.insertedId,
-          };
-        } catch (error) {
-          // Registration creation failed. Restore the available pass.
-          await db.collection("guest_passes").updateOne(
-            {
-              _id: guestPass._id,
-              status: "RESERVED",
-              eventId: event._id,
-            },
-            {
-              $set: {
-                status: "AVAILABLE",
-                eventId: null,
-                reservedAt: null,
-                reservedBy: null,
-                updatedAt: new Date(),
-              },
-            }
-          );
-
-          throw error;
-        }
-
-        return checkGuestIn({
-          ...context,
-          registration,
-          guestPass: {
-            ...guestPass,
-            status: "RESERVED",
-            eventId: event._id,
-          },
-        });
       }
 
-      /*
-       * RESERVED:
-       * Find the existing registration and check the guest in.
-       */
-      if (guestPass.status === "RESERVED") {
-        if (idString(guestPass.eventId) !== eventId) {
-          return response(
-            "This guest pass belongs to a different event.",
-            400
-          );
-        }
-
-        const registration = await db
-          .collection("event_registrations")
-          .findOne({
-            eventId: event._id,
-            "guest.guestPassId": guestPass._id,
-            status: "REGISTERED",
-          });
-
-        if (!registration) {
-          return response(
-            "Guest registration for this event was not found.",
-            404
-          );
-        }
-
-        return checkGuestIn({
-          ...context,
-          registration,
-          guestPass,
-        });
-      }
-
-      return response(
-        "This guest pass is not available for scanning.",
-        409
-      );
+      return checkGuestIn({
+        ...context,
+        registration,
+        guestPass,
+      });
     }
 
     /* -----------------------------------------------
        EVENT REGISTRATION QR: ER-
-    ----------------------------------------------- */
+    ------------------------------------------------ */
 
     if (upper.startsWith("ER-")) {
       const registration = await db
@@ -1091,7 +1094,10 @@ export async function POST(request) {
       });
 
       if (!member) {
-        return response("Member not found or inactive.", 404);
+        return response(
+          "Member not found or inactive.",
+          404
+        );
       }
 
       const membership = await findActiveMembership(
@@ -1109,7 +1115,7 @@ export async function POST(request) {
 
     /* -----------------------------------------------
        PERMANENT MEMBER QR
-    ----------------------------------------------- */
+    ------------------------------------------------ */
 
     const member = await db.collection("members").findOne({
       $or: [
@@ -1139,43 +1145,19 @@ export async function POST(request) {
       now
     );
 
-    // No membership: check whether this account has a guest registration.
-    const mobile = normalizeMobile(member.mobile);
-
-    if (!membership && mobile) {
-      const registration = await db
-        .collection("event_registrations")
-        .findOne({
-          eventId: event._id,
-          status: "REGISTERED",
-          "guest.mobile": mobile,
-          $or: [
-            { registrationType: "GUEST" },
-            { passUsage: "GUEST" },
-          ],
-        });
-
-      if (registration) {
-        let guestPass = null;
-
-        if (registration.guest?.guestPassId) {
-          guestPass = await db.collection("guest_passes").findOne({
-            _id: asId(registration.guest.guestPassId),
-          });
-        }
-
-        return checkGuestIn({
-          ...context,
-          registration,
-          guestPass,
-        });
-      }
+    // Active membership: normal member check-in.
+    if (membership) {
+      return checkMemberIn({
+        ...context,
+        member,
+        membership,
+      });
     }
 
-    return checkMemberIn({
+    // No active membership: try the member's own free guest pass.
+    return checkPermanentQrAsGuest({
       ...context,
       member,
-      membership,
     });
   } catch (error) {
     console.error("CHECK-IN ERROR:", error);
