@@ -24,6 +24,7 @@ import MemberQrCard from "@/component/MemberQrCard";
 import EventCalendar from "@/component/Eventcalendar";
 import AttendanceMilestones from "@/component/AttendanceMilestones";
 import MemberDashboardTour from "@/component/MemberDashboardTour";
+import FreeTickets from "@/component/FreeTickets";
 /* =========================================================
 THEME
 ========================================================= */
@@ -486,6 +487,7 @@ HERO
               href="/dashboard/profile"
               highlight={Boolean(activeMembership)}
             />
+            
             <DashboardStat
               icon={QrCode}
               label="Member QR"
@@ -498,13 +500,7 @@ HERO
             {isSuperCoach && (
               <SuperCoachRegistrationCard clubs={superCoachClubs} />
             )}
-            <DashboardStat
-              icon={CalendarDays}
-              label="Registrations"
-              value={registrations.length}
-              description="Your recent event registrations"
-              href="/dashboard/registrations"
-            />
+            <FreeTickets />
           </section>
           <section className={`rounded-[1.5rem] p-4 sm:p-5 ${GLASS_LIGHT}`}>
             <div className="mb-5 flex items-center justify-between">
@@ -545,7 +541,6 @@ HERO
           </section>
         </div>
         {/* UPCOMING EVENTS */}
-
         <section className="flex flex-col items-center"
           data-tg-tour="Find your personal membership card and QR code here. Your QR identifies you; membership validity is shown separately."
           data-tg-title="Your Membership Card"
