@@ -24,6 +24,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import ProfilePhotoBanner from "./ProfilePhotoBanner";
+import TshirtSizePrompt from "./TshirtSizePrompt";
 
 
 const LABEL =
@@ -975,6 +976,7 @@ const [profileImage, setProfileImage] = useState("");
                 </div>
               ))}
             </div>
+            <TshirtSizePrompt inline />
           </div>
         </aside>
 

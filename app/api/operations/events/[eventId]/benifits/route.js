@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { auth } from "@/lib/auth";
@@ -16,10 +15,7 @@ const ALLOWED_ITEMS = new Set([
 ]);
 
 function response(message, status = 400, extra = {}) {
-  return NextResponse.json(
-    { success: false, message, ...extra },
-    { status }
-  );
+  return NextResponse.json({ success: false, message, ...extra }, { status });
 }
 
 function asObjectId(value) {
@@ -34,41 +30,29 @@ function idString(value) {
 function memberIdConditions(memberId) {
   const id = String(memberId);
   const conditions = [{ memberId: id }];
-
   const objectId = asObjectId(id);
   if (objectId) conditions.push({ memberId: objectId });
-
   return conditions;
 }
 
 function membershipIdConditions(membershipId) {
   const id = String(membershipId);
   const conditions = [{ membershipId: id }];
-
   const objectId = asObjectId(id);
   if (objectId) conditions.push({ membershipId: objectId });
-
   return conditions;
 }
 
 function planName(membership) {
   return String(
-    membership?.plan ||
-    membership?.planName ||
-    membership?.type ||
-    ""
+    membership?.plan || membership?.planName || membership?.type || ""
   ).toUpperCase();
 }
 
 function isUnexpired(membership, now) {
   if (!membership?.endDate) return true;
-
   const end = new Date(membership.endDate);
-
-  return (
-    !Number.isNaN(end.getTime()) &&
-    end > now
-  );
+  return !Number.isNaN(end.getTime()) && end > now;
 }
 
 function getEligibleBenefits(membership) {
@@ -80,19 +64,14 @@ function getEligibleBenefits(membership) {
     tshirt:
       (kit.included === true && kit.tshirtIncluded !== false) ||
       first.tshirt === true,
-
     shaker:
       (kit.included === true && kit.shakerIncluded !== false) ||
       first.shaker === true,
-
     bodyAssessment:
-      assessment.included === true ||
-      first.bodyAssessment === true,
-
+      assessment.included === true || first.bodyAssessment === true,
     purpleBag:
       (kit.included === true && kit.purpleBagIncluded !== false) ||
       first.purpleBag === true,
-
     purplePledge:
       (kit.included === true && kit.purplePledgeIncluded !== false) ||
       first.purplePledge === true,
@@ -101,20 +80,14 @@ function getEligibleBenefits(membership) {
 
 /**
  * Same authorization as the existing QR scanner API.
- *
  * 1. Active assigned SUPERCOACH
  * 2. Assigned coach with active, unexpired CHARTER_COACH membership
  */
 async function authorizeEventOperator({ db, session, event }) {
-  const deny = (message) => ({
-    allowed: false,
-    message,
-  });
+  const deny = (message) => ({ allowed: false, message });
 
   const operatorId = asObjectId(
-    session.user.memberId ||
-    session.user.id ||
-    session.user._id
+    session.user.memberId || session.user.id || session.user._id
   );
 
   if (!operatorId) {
@@ -136,9 +109,7 @@ async function authorizeEventOperator({ db, session, event }) {
     return deny("This event is not assigned to a valid club.");
   }
 
-  const club = await db.collection("clubs").findOne({
-    _id: clubId,
-  });
+  const club = await db.collection("clubs").findOne({ _id: clubId });
 
   if (!club) {
     return deny("The club assigned to this event could not be found.");
@@ -146,15 +117,8 @@ async function authorizeEventOperator({ db, session, event }) {
 
   const matches = (value) => {
     if (!value) return false;
-
-    if (Array.isArray(value)) {
-      return value.some(matches);
-    }
-
-    if (typeof value === "object" && value._id) {
-      return matches(value._id);
-    }
-
+    if (Array.isArray(value)) return value.some(matches);
+    if (typeof value === "object" && value._id) return matches(value._id);
     return idString(value) === operatorId.toString();
   };
 
@@ -166,11 +130,7 @@ async function authorizeEventOperator({ db, session, event }) {
     .filter(Boolean)
     .map((role) => String(role).toUpperCase());
 
-  const allowed = {
-    allowed: true,
-    operatorId,
-    clubId: club._id,
-  };
+  const allowed = { allowed: true, operatorId, clubId: club._id };
 
   // SuperCoach must be assigned to the event's club.
   if (roles.includes("SUPERCOACH")) {
@@ -194,15 +154,14 @@ async function authorizeEventOperator({ db, session, event }) {
     );
   }
 
-  const memberships = await db.collection("memberships").find({
-    memberId: {
-      $in: [operatorId, operatorId.toString()],
-    },
-    clubId: {
-      $in: [club._id, club._id.toString()],
-    },
-    status: "ACTIVE",
-  }).toArray();
+  const memberships = await db
+    .collection("memberships")
+    .find({
+      memberId: { $in: [operatorId, operatorId.toString()] },
+      clubId: { $in: [club._id, club._id.toString()] },
+      status: "ACTIVE",
+    })
+    .toArray();
 
   const now = new Date();
 
@@ -214,9 +173,7 @@ async function authorizeEventOperator({ db, session, event }) {
 
   return validMembership
     ? allowed
-    : deny(
-        "An active CHARTER_COACH membership for this club is required."
-      );
+    : deny("An active CHARTER_COACH membership for this club is required.");
 }
 
 /**
@@ -239,48 +196,42 @@ async function findAttendeeMembership(db, attendance, memberId) {
     }
   }
 
-  const memberships = await db.collection("memberships")
-    .find({
-      $or: memberIdConditions(memberId),
-    })
+  const memberships = await db
+    .collection("memberships")
+    .find({ $or: memberIdConditions(memberId) })
     .sort({ createdAt: 1, _id: 1 })
     .toArray();
 
-  return memberships.find((membership) => {
-    const first = membership.firstMembershipBenefits || {};
-    const kit = membership.purpleKit || {};
-    const assessment = membership.bodyAssessment || {};
+  return (
+    memberships.find((membership) => {
+      const first = membership.firstMembershipBenefits || {};
+      const kit = membership.purpleKit || {};
+      const assessment = membership.bodyAssessment || {};
 
-    return (
-      Object.values(first).some((value) => value === true) ||
-      kit.included === true ||
-      assessment.included === true
-    );
-  }) || null;
+      return (
+        Object.values(first).some((value) => value === true) ||
+        kit.included === true ||
+        assessment.included === true
+      );
+    }) || null
+  );
 }
 
 /**
- * GET
- * /api/operations/events/:eventId/benefits
- *
- * Returns present attendees and their benefit statuses.
- *
+ * GET /api/operations/events/:eventId/benefits
+ * Returns present attendees, their T-shirt size and benefit statuses.
  * Lifetime receipt takes priority over event dispatch status.
  */
 export async function GET(request, { params }) {
   try {
     const session = await auth();
 
-    if (!session?.user) {
-      return response("Unauthorized.", 401);
-    }
+    if (!session?.user) return response("Unauthorized.", 401);
 
     const { eventId } = await params;
     const eventObjectId = asObjectId(eventId);
 
-    if (!eventObjectId) {
-      return response("Invalid event ID.", 400);
-    }
+    if (!eventObjectId) return response("Invalid event ID.", 400);
 
     const db = await getDB();
 
@@ -288,25 +239,17 @@ export async function GET(request, { params }) {
       _id: eventObjectId,
     });
 
-    if (!event) {
-      return response("Event not found.", 404);
-    }
+    if (!event) return response("Event not found.", 404);
 
-    const authorization = await authorizeEventOperator({
-      db,
-      session,
-      event,
-    });
+    const authorization = await authorizeEventOperator({ db, session, event });
 
     if (!authorization.allowed) {
       return response(authorization.message, 403);
     }
 
-    const attendanceRecords = await db.collection("attendance")
-      .find({
-        eventId: eventObjectId,
-        status: "PRESENT",
-      })
+    const attendanceRecords = await db
+      .collection("attendance")
+      .find({ eventId: eventObjectId, status: "PRESENT" })
       .sort({ checkedInAt: 1 })
       .toArray();
 
@@ -330,23 +273,20 @@ export async function GET(request, { params }) {
               phone: 1,
               email: 1,
               image: 1,
-              profile: 1,
+              profile: 1, // includes profile.tshirtSize
               benefitReceipts: 1,
             },
           }
         );
 
-        membership = await findAttendeeMembership(
-          db,
-          attendance,
-          memberId
-        );
+        membership = await findAttendeeMembership(db, attendance, memberId);
       }
 
       const eligibleBenefits = getEligibleBenefits(membership);
 
       const dispatches = memberId
-        ? await db.collection("benefit_confirmations")
+        ? await db
+            .collection("benefit_confirmations")
             .find({
               eventId: eventObjectId,
               $or: memberIdConditions(memberId),
@@ -355,10 +295,7 @@ export async function GET(request, { params }) {
         : [];
 
       const dispatchMap = new Map(
-        dispatches.map((record) => [
-          record.item,
-          record,
-        ])
+        dispatches.map((record) => [record.item, record])
       );
 
       // Permanent receipt history across all events.
@@ -369,64 +306,35 @@ export async function GET(request, { params }) {
       for (const item of ALLOWED_ITEMS) {
         const dispatch = dispatchMap.get(item);
         const lifetimeReceipt = lifetimeReceipts[item];
-
-        // A previously received benefit remains confirmed
-        // regardless of which event it was received at.
-        const previouslyReceived =
-          lifetimeReceipt?.received === true;
+        const previouslyReceived = lifetimeReceipt?.received === true;
 
         benefits[item] = {
           eligible: eligibleBenefits[item] === true,
-
           status: previouslyReceived
             ? "CONFIRMED"
             : dispatch?.status || "NOT_GIVEN",
-
           confirmationId: dispatch?._id || null,
-
           givenAt: dispatch?.givenAt || null,
-
           confirmedAt:
-            lifetimeReceipt?.confirmedAt ||
-            dispatch?.confirmedAt ||
-            null,
-
+            lifetimeReceipt?.confirmedAt || dispatch?.confirmedAt || null,
           previouslyReceived,
         };
       }
 
       attendees.push({
         attendanceId: attendance._id,
-
         memberId: member?._id || memberId,
         membershipId: membership?._id || null,
-
-        name:
-          member?.name ||
-          attendance.guest?.name ||
-          "Guest",
-
+        name: member?.name || attendance.guest?.name || "Guest",
         mobile:
-          member?.mobile ||
-          member?.phone ||
-          attendance.guest?.mobile ||
-          "",
-
+          member?.mobile || member?.phone || attendance.guest?.mobile || "",
         email: member?.email || "",
-
-        image:
-          member?.image ||
-          member?.profile?.photo ||
-          null,
-
+        image: member?.image || member?.profile?.photo || null,
         type: attendance.type || "MEMBER",
         attendanceStatus: attendance.status,
         checkedInAt: attendance.checkedInAt || null,
-
-        membershipPlan: membership
-          ? planName(membership)
-          : null,
-
+        membershipPlan: membership ? planName(membership) : null,
+        tshirtSize: member?.profile?.tshirtSize || null,
         eligibleBenefits,
         benefits,
       });
@@ -434,58 +342,38 @@ export async function GET(request, { params }) {
 
     return NextResponse.json({
       success: true,
-
       event: {
         id: event._id,
         name: event.name || event.title || "",
         date: event.date || null,
         clubId: event.clubId,
       },
-
       total: attendees.length,
       attendees,
     });
   } catch (error) {
     console.error("OPERATIONS BENEFITS GET ERROR:", error);
-
-    return response(
-      "Unable to fetch event benefits.",
-      500
-    );
+    return response("Unable to fetch event benefits.", 500);
   }
 }
 
 /**
- * POST
- * /api/operations/events/:eventId/benefits
+ * POST /api/operations/events/:eventId/benefits
+ * Body: { memberId, membershipId, item }
  *
- * Body:
- * {
- *   memberId,
- *   membershipId,
- *   item
- * }
- *
- * Creates a PENDING_CONFIRMATION record.
- *
- * IMPORTANT:
- * Each member can receive each benefit only ONCE
- * across all events and memberships.
+ * Creates a PENDING_CONFIRMATION record. Each member can receive each
+ * benefit only ONCE across all events and memberships.
  */
 export async function POST(request, { params }) {
   try {
     const session = await auth();
 
-    if (!session?.user) {
-      return response("Unauthorized.", 401);
-    }
+    if (!session?.user) return response("Unauthorized.", 401);
 
     const { eventId } = await params;
     const eventObjectId = asObjectId(eventId);
 
-    if (!eventObjectId) {
-      return response("Invalid event ID.", 400);
-    }
+    if (!eventObjectId) return response("Invalid event ID.", 400);
 
     const db = await getDB();
 
@@ -493,15 +381,9 @@ export async function POST(request, { params }) {
       _id: eventObjectId,
     });
 
-    if (!event) {
-      return response("Event not found.", 404);
-    }
+    if (!event) return response("Event not found.", 404);
 
-    const authorization = await authorizeEventOperator({
-      db,
-      session,
-      event,
-    });
+    const authorization = await authorizeEventOperator({ db, session, event });
 
     if (!authorization.allowed) {
       return response(authorization.message, 403);
@@ -514,27 +396,18 @@ export async function POST(request, { params }) {
     const item = String(body?.item || "");
 
     if (!memberId || !membershipId || !ALLOWED_ITEMS.has(item)) {
-      return response(
-        "Invalid benefit dispatch request.",
-        400
-      );
+      return response("Invalid benefit dispatch request.", 400);
     }
 
     // Confirm this member actually attended this event.
     const attendance = await db.collection("attendance").findOne({
       eventId: eventObjectId,
       status: "PRESENT",
-      $or: [
-        { memberId },
-        { guestMemberId: memberId },
-      ],
+      $or: [{ memberId }, { guestMemberId: memberId }],
     });
 
     if (!attendance) {
-      return response(
-        "Present attendee not found for this event.",
-        404
-      );
+      return response("Present attendee not found for this event.", 404);
     }
 
     // Confirm membership belongs to this member.
@@ -544,45 +417,34 @@ export async function POST(request, { params }) {
     });
 
     if (!membership) {
-      return response(
-        "Membership not found for this member.",
-        404
-      );
+      return response("Membership not found for this member.", 404);
     }
 
-    // Ensure selected membership is eligible.
     const eligibleBenefits = getEligibleBenefits(membership);
 
     if (eligibleBenefits[item] !== true) {
-      return response(
-        `${item} is not included in this membership.`,
-        400,
-        { eligibleBenefits }
-      );
+      return response(`${item} is not included in this membership.`, 400, {
+        eligibleBenefits,
+      });
     }
 
     const members = db.collection("members");
     const confirmations = db.collection("benefit_confirmations");
 
-    // Verify member exists and load lifetime receipt history.
     const member = await members.findOne(
       { _id: memberId },
       {
         projection: {
           benefitReceipts: 1,
           name: 1,
+          "profile.tshirtSize": 1,
         },
       }
     );
 
-    if (!member) {
-      return response("Member not found.", 404);
-    }
+    if (!member) return response("Member not found.", 404);
 
-    // IMPORTANT:
     // Check lifetime receipt first.
-    // If the member received this item at ANY previous event,
-    // Operations cannot distribute it again.
     if (member.benefitReceipts?.[item]?.received === true) {
       return response(
         "This member has already received this benefit previously. Each benefit can only be distributed once across all events.",
@@ -590,24 +452,14 @@ export async function POST(request, { params }) {
         {
           item,
           alreadyReceived: true,
-          confirmedAt:
-            member.benefitReceipts[item].confirmedAt || null,
+          confirmedAt: member.benefitReceipts[item].confirmedAt || null,
         }
       );
     }
 
-    // Check ALL events, not only the current event.
-    // A pending distribution at another event also blocks
-    // creating another distribution for this benefit.
+    // A pending distribution at any event also blocks a new one.
     const previousDispatch = await confirmations.findOne({
-      $and: [
-        {
-          $or: memberIdConditions(memberId),
-        },
-        {
-          item,
-        },
-      ],
+      $and: [{ $or: memberIdConditions(memberId) }, { item }],
     });
 
     if (previousDispatch) {
@@ -616,10 +468,7 @@ export async function POST(request, { params }) {
           ? "This member has already confirmed receipt of this benefit."
           : "This benefit has already been marked as given and is awaiting member confirmation.",
         409,
-        {
-          item,
-          confirmation: previousDispatch,
-        }
+        { item, confirmation: previousDispatch }
       );
     }
 
@@ -630,17 +479,15 @@ export async function POST(request, { params }) {
       membershipId,
       eventId: eventObjectId,
       attendanceId: attendance._id,
-
       item,
-
+      ...(item === "tshirt" && {
+        tshirtSize: member.profile?.tshirtSize || null,
+      }),
       status: "PENDING_CONFIRMATION",
-
       givenBy: authorization.operatorId,
       givenAt: now,
-
       confirmedAt: null,
       confirmedBy: null,
-
       createdAt: now,
       updatedAt: now,
     };
@@ -650,14 +497,8 @@ export async function POST(request, { params }) {
     return NextResponse.json(
       {
         success: true,
-
-        message:
-          "Benefit marked as given. Waiting for member confirmation.",
-
-        confirmation: {
-          ...record,
-          _id: result.insertedId,
-        },
+        message: "Benefit marked as given. Waiting for member confirmation.",
+        confirmation: { ...record, _id: result.insertedId },
       },
       { status: 201 }
     );
@@ -665,15 +506,9 @@ export async function POST(request, { params }) {
     console.error("OPERATIONS BENEFITS POST ERROR:", error);
 
     if (error?.code === 11000) {
-      return response(
-        "This benefit has already been marked as given.",
-        409
-      );
+      return response("This benefit has already been marked as given.", 409);
     }
 
-    return response(
-      "Unable to mark benefit as given.",
-      500
-    );
+    return response("Unable to mark benefit as given.", 500);
   }
 }

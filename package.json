@@ -27,6 +27,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-easy-crop": "^6.2.5",
+    "three": "^0.188.0",
     "yzhanweather": "^1.0.5"
   },
   "devDependencies": {

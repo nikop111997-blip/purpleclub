@@ -5,6 +5,7 @@ import PageLoader from "@/component/PageLoader";
 import { auth } from "@/lib/auth";
 import CharterCoachReferral from "@/component/CharterCoachReferral";
 import ReferralTracker from "@/component/ReferralTracker";
+import TshirtSizePrompt from "@/component/TshirtSizePrompt";
 
 
 
@@ -24,6 +25,7 @@ export default async function Layout({ children }) {
         {children}
         <CharterCoachReferral />
         <ReferralTracker />
+        <TshirtSizePrompt />
        <Footer/> 
        
      

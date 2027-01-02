@@ -664,6 +664,21 @@ export default function DistributeKitPage({ eventId, onBack }) {
                           <p className="mt-1 text-[11px] text-gray-400">
                             {eligibleBenefits.length} eligible benefits
                           </p>
+                          {attendee.eligibleBenefits?.tshirt && (
+  <p className="mt-1.5">
+    <span
+      className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${
+        attendee.tshirtSize
+          ? "bg-[#6a3f9e] text-white"
+          : "bg-amber-50 text-amber-700"
+      }`}
+    >
+      {attendee.tshirtSize
+        ? `T-shirt size: ${attendee.tshirtSize}`
+        : "Size not selected"}
+    </span>
+  </p>
+)}
                         </div>
                       </div>
 
@@ -749,9 +764,14 @@ export default function DistributeKitPage({ eventId, onBack }) {
                                     </div>
 
                                     <div>
-                                      <p className="text-sm font-medium">
-                                        {benefit.label}
-                                      </p>
+                                     <p className="text-sm font-medium">
+  {benefit.label}
+  {benefit.key === "tshirt" && (
+    <span className="ml-2 rounded-md bg-[#c6f432] px-2 py-0.5 text-xs font-bold text-[#1d0636]">
+      {attendee.tshirtSize || "No size"}
+    </span>
+  )}
+</p>
 
                                       <p className="mt-0.5 text-[11px] text-gray-400">
                                         {benefit.description}
