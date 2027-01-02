@@ -253,7 +253,7 @@ export async function POST(request) {
       // Deliver first. Do not invalidate the previous OTP
       // until the provider confirms successful delivery.
       await sendOtp({ mobile, otp });
- 
+
       // Save only the hash.
       await otpCollection.updateOne(
         { mobile, purpose },
